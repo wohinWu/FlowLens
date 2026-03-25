@@ -1,5 +1,156 @@
-from pydantic import BaseModel, HttpUrl
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field, HttpUrl
 
 
 class StartSessionRequest(BaseModel):
     url: HttpUrl
+
+
+class AvailableRole(BaseModel):
+    role_id: str
+    name: str
+
+
+class TaskDecompositionContext(BaseModel):
+    journey_name: str
+    journey_goal: str
+    parent_node_title: str
+    parent_node_description: str = ""
+    existing_sibling_titles: list[str] = Field(default_factory=list)
+    available_roles: list[AvailableRole] = Field(default_factory=list)
+
+
+class TaskDecompositionUserInput(BaseModel):
+    raw_description: str
+
+
+class TaskDecompositionConstraints(BaseModel):
+    target_subtask_count_min: int = 2
+    target_subtask_count_max: int = 3
+    language: str = "zh-CN"
+
+
+class TaskDecompositionJobRequest(BaseModel):
+    request_id: str
+    journey_id: str
+    parent_node_id: str
+    context: TaskDecompositionContext
+    user_input: TaskDecompositionUserInput
+    constraints: TaskDecompositionConstraints = Field(default_factory=TaskDecompositionConstraints)
+
+
+class ProgressNode(BaseModel):
+    node_id: str
+    title: str
+    description: str = ""
+    status: str
+    assigned_role_id: str | None = None
+
+
+class ProgressRole(BaseModel):
+    role_id: str
+    name: str
+
+
+class ConversationMessage(BaseModel):
+    message_id: str
+    speaker: Literal["user", "assistant"]
+    text: str
+    timestamp: int
+
+
+class ConversationWindow(BaseModel):
+    window_id: str
+    captured_at: int
+    messages: list[ConversationMessage] = Field(default_factory=list)
+
+
+class ProgressRules(BaseModel):
+    min_confidence_to_mark_progress: float = 0.65
+    min_confidence_to_mark_completion: float = 0.85
+    language: str = "zh-CN"
+
+
+class ProgressEvaluationJobRequest(BaseModel):
+    request_id: str
+    journey_id: str
+    node: ProgressNode
+    role: ProgressRole
+    conversation_window: ConversationWindow
+    rules: ProgressRules = Field(default_factory=ProgressRules)
+
+
+class ProgressContextBindRequest(BaseModel):
+    # 用于“会话级上下文绑定”：告诉后端当前要判定哪个子任务。
+    journey_id: str
+    node: ProgressNode
+    role: ProgressRole
+    rules: ProgressRules = Field(default_factory=ProgressRules)
+    window_id: str = "playwright_chat_window_01"
+
+
+JobStatus = Literal["queued", "running", "succeeded", "failed"]
+JobType = Literal["task_decomposition", "progress_evaluation"]
+
+
+class JobAcceptedResponse(BaseModel):
+    job_id: str
+    job_type: JobType
+    status: JobStatus
+    created_at: int
+
+
+class SuggestedSubtask(BaseModel):
+    title: str
+    description: str
+    rationale: str
+
+
+class ResultMeta(BaseModel):
+    model_name: str
+    generated_at: int | None = None
+    evaluated_at: int | None = None
+
+
+class EvidenceResult(BaseModel):
+    source_role_id: str
+    quote: str
+    rule: str
+    confidence: float
+
+
+class TaskDecompositionResult(BaseModel):
+    parent_node_id: str
+    suggested_subtasks: list[SuggestedSubtask]
+    meta: ResultMeta
+
+
+class ProgressEvaluationResult(BaseModel):
+    node_id: str
+    progress_detected: bool
+    completion_detected: bool
+    progress_kind: Literal["none", "weak", "substantial"]
+    confidence: float
+    evidence: EvidenceResult
+    summary: str
+    suggested_actions: list[str]
+    meta: ResultMeta
+
+
+class JobError(BaseModel):
+    code: str
+    message: str
+    details: Any = None
+
+
+class JobStatusResponse(BaseModel):
+    job_id: str
+    job_type: JobType
+    status: JobStatus
+    created_at: int
+    updated_at: int
+    result: dict[str, Any] | None = None
+    error: JobError | None = None
