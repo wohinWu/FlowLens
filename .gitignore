@@ -1,0 +1,84 @@
+# =========================
+# OS / Editor
+# =========================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+.idea/
+.vscode/
+*.code-workspace
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.tmp
+*.bak
+*.orig
+
+# =========================
+# Python (Backend)
+# =========================
+__pycache__/
+*.py[cod]
+*$py.class
+.python-version
+
+.venv/
+venv/
+env/
+ENV/
+
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+
+*.log
+logs/
+
+# Ignore local env secrets/config copies
+.env
+.env.*
+!.env.example
+
+# Playwright runtime data
+Backend/playwright_profile/
+
+# =========================
+# Unity project
+# Keep Assets/, Packages/, ProjectSettings/
+# =========================
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+
+# Auto-generated Visual Studio / Rider files from Unity
+*.csproj
+*.unityproj
+*.sln
+*.slnx
+*.mdb
+*.opendb
+*.VC.db
+*.pidb.meta
+
+# Unity generated crash reports
+sysinfo.txt
+
+# Addressables / bundles / generated player data
+ServerData/
+StreamingAssets/aa.meta
+StreamingAssets/aa/
