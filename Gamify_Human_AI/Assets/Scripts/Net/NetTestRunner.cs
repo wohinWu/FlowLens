@@ -21,7 +21,7 @@ namespace GamifyHumanAI.Net
 
         private IEnumerator Start()
         {
-            // Initialize 已由 JourneyTestRunner.Awake() 完成（幂等，重复调用无副作用）
+            // 独立初始化 JourneyManager（幂等，重复调用无副作用）
             JourneyManager.Initialize(string.IsNullOrWhiteSpace(_customSaveDir) ? null : _customSaveDir);
             _client.BaseUrl = _baseUrl;
 

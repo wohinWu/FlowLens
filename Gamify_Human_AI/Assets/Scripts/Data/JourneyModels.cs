@@ -1,7 +1,7 @@
 // ============================================================
 // JourneyModels.cs
 // 数据模型定义 + 轻量运行时校验器
-// 对应 Schema：Assets/Schemas/journey.schema.json  schemaVersion=1
+// 对应 Schema：Assets/Schemas/journey.schema.json  schemaVersion=2
 // ============================================================
 
 using System;
@@ -31,6 +31,8 @@ namespace GamifyHumanAI.Data
     {
         Idle,
         Generating,
+        Working,
+        FinishedWaitingClaim,
         FinishedWaitingView,
         Error,
         NotFound
@@ -88,6 +90,13 @@ namespace GamifyHumanAI.Data
         public WindowBinding windowBinding;
         public RoleState roleState;
 
+        /// <summary>（增量新增字段，可选）Walking Scene 当前绑定的叶子节点 ID</summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public string currentNodeId;
+
+        /// <summary>（增量新增字段）角色是否已在 Walking Scene 中生成</summary>
+        public bool spawnedInWalkingScene;
+
         /// <summary>角色状态最后变更时间（Unix 秒）</summary>
         public long lastUpdateAt;
     }
@@ -128,6 +137,39 @@ namespace GamifyHumanAI.Data
         /// <summary>（可选）节点完成证据，status=completed 时应填充</summary>
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public Evidence evidence;
+
+        /// <summary>（增量新增字段，可选）父节点 ID；根节点应为 null</summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public string parentId;
+
+        /// <summary>（增量新增字段）子节点 ID 列表</summary>
+        public List<string> childrenIds = new List<string>();
+
+        /// <summary>（增量新增字段）节点深度；根节点为 0</summary>
+        public int depth;
+
+        /// <summary>（增量新增字段）是否叶子节点</summary>
+        public bool isLeaf;
+
+        /// <summary>（增量新增字段，可选）分配给该叶子节点的角色 ID</summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public string assignedRoleId;
+
+        /// <summary>（增量新增字段）该节点子树中的叶子节点总数</summary>
+        public int leafCount;
+
+        /// <summary>（增量新增字段）仅叶子节点可编辑</summary>
+        public bool isEditable;
+
+        /// <summary>（增量新增字段）仅叶子节点可删除</summary>
+        public bool isDeletable;
+
+        /// <summary>（增量新增字段）仅叶子节点可扩展</summary>
+        public bool isExpandable;
+
+        /// <summary>（增量新增字段，可选）地形类型（用于地图渲染/规则）</summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public string terrainType;
     }
 
     /// <summary>事件日志条目，替代 journal 做简单事件记录</summary>
@@ -152,6 +194,25 @@ namespace GamifyHumanAI.Data
         public string sourceRoleId;
     }
 
+    /// <summary>Journey 的成就记录（用于 Journal Scene 展示）</summary>
+    [Serializable]
+    public class AchievementRecord
+    {
+        public string achievementId;
+        public string title;
+
+        /// <summary>（可选）成就说明</summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public string description;
+
+        /// <summary>解锁时间（Unix 秒）</summary>
+        public long unlockedAt;
+
+        /// <summary>（可选）关联的路线图节点 ID</summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public string relatedNodeId;
+    }
+
     // ──────────────────────────────────────────────────────────
     // 根对象
     // ──────────────────────────────────────────────────────────
@@ -163,8 +224,8 @@ namespace GamifyHumanAI.Data
     [Serializable]
     public class JourneyState
     {
-        /// <summary>Schema 版本，当前固定为 1，用于未来迁移判断</summary>
-        public int schemaVersion = 1;
+        /// <summary>Schema 版本，当前固定为 2，用于未来迁移判断</summary>
+        public int schemaVersion = 2;
 
         /// <summary>全局唯一标识（GUID 字符串），同时作为文件名</summary>
         public string journeyId;
@@ -172,6 +233,9 @@ namespace GamifyHumanAI.Data
         public string name;
         public string goal;
         public JourneyStatus status;
+
+        /// <summary>（增量新增字段）路线图唯一根节点 ID</summary>
+        public string rootNodeId;
 
         /// <summary>创建时间（Unix 秒）</summary>
         public long createdAt;
@@ -182,6 +246,7 @@ namespace GamifyHumanAI.Data
         public List<Role>        roles    = new List<Role>();
         public List<RoadmapNode> roadmap  = new List<RoadmapNode>();
         public List<EventRecord> eventLog = new List<EventRecord>();
+        public List<AchievementRecord> achievements = new List<AchievementRecord>();
     }
 
     // ──────────────────────────────────────────────────────────
@@ -219,8 +284,8 @@ namespace GamifyHumanAI.Data
             }
 
             // ── 根字段 ──────────────────────────────────────
-            if (state.schemaVersion != 1)
-                result.Errors.Add($"schemaVersion must be 1, got {state.schemaVersion}");
+            if (state.schemaVersion != 2)
+                result.Errors.Add($"schemaVersion must be 2, got {state.schemaVersion}");
 
             RequireNonEmpty(result, state.journeyId, "journeyId");
             RequireNonEmpty(result, state.name,      "name");
@@ -297,6 +362,246 @@ namespace GamifyHumanAI.Data
                 // 校验 relatedNodeId 若填写则必须存在于 roadmap
                 if (!string.IsNullOrEmpty(evt.relatedNodeId) && !seenNodeIds.Contains(evt.relatedNodeId))
                     result.Errors.Add($"{pfx}.relatedNodeId \"{evt.relatedNodeId}\" not found in roadmap");
+            }
+
+            // ── Achievements（增量新增字段）───────────────────
+            for (int i = 0; i < state.achievements.Count; i++)
+            {
+                var ach    = state.achievements[i];
+                string pfx = $"achievements[{i}]";
+
+                RequireNonEmpty(result, ach.achievementId, $"{pfx}.achievementId");
+                RequireNonEmpty(result, ach.title,         $"{pfx}.title");
+
+                if (ach.unlockedAt <= 0)
+                    result.Errors.Add($"{pfx}.unlockedAt must be > 0");
+
+                if (!string.IsNullOrEmpty(ach.relatedNodeId) && !seenNodeIds.Contains(ach.relatedNodeId))
+                    result.Errors.Add($"{pfx}.relatedNodeId \"{ach.relatedNodeId}\" not found in roadmap");
+            }
+
+            result.IsValid = result.Errors.Count == 0;
+            return result;
+        }
+
+        /// <summary>
+        /// 校验路线图树结构：
+        /// rootNodeId 存在性、根节点唯一性、parent/children 双向一致性、叶子约束、角色分配约束。
+        /// </summary>
+        public static ValidationResult ValidateTree(JourneyState state)
+        {
+            var result = new ValidationResult();
+            if (state == null)
+            {
+                result.Errors.Add("JourneyState is null");
+                return result;
+            }
+
+            if (state.roadmap == null || state.roadmap.Count == 0)
+            {
+                result.Errors.Add("roadmap cannot be empty");
+                result.IsValid = false;
+                return result;
+            }
+
+            var nodeById = new Dictionary<string, RoadmapNode>(StringComparer.Ordinal);
+            for (int i = 0; i < state.roadmap.Count; i++)
+            {
+                var node = state.roadmap[i];
+                string pfx = $"roadmap[{i}]";
+
+                if (node == null)
+                {
+                    result.Errors.Add($"{pfx} is null");
+                    continue;
+                }
+
+                if (string.IsNullOrWhiteSpace(node.nodeId))
+                {
+                    result.Errors.Add($"{pfx}.nodeId cannot be empty");
+                    continue;
+                }
+
+                if (!nodeById.TryAdd(node.nodeId, node))
+                    result.Errors.Add($"Duplicate nodeId: \"{node.nodeId}\"");
+            }
+
+            if (string.IsNullOrWhiteSpace(state.rootNodeId))
+            {
+                result.Errors.Add("rootNodeId cannot be empty");
+            }
+            else if (!nodeById.ContainsKey(state.rootNodeId))
+            {
+                result.Errors.Add($"rootNodeId \"{state.rootNodeId}\" not found in roadmap");
+            }
+
+            int rootCount = 0;
+            string discoveredRootId = null;
+            foreach (var node in state.roadmap)
+            {
+                if (node == null || string.IsNullOrWhiteSpace(node.nodeId))
+                    continue;
+
+                bool isRootByParent = string.IsNullOrWhiteSpace(node.parentId);
+                if (isRootByParent)
+                {
+                    rootCount++;
+                    discoveredRootId = node.nodeId;
+                }
+            }
+
+            if (rootCount != 1)
+                result.Errors.Add($"There must be exactly one root node (parentId == null), got {rootCount}");
+
+            if (!string.IsNullOrWhiteSpace(state.rootNodeId) && rootCount == 1 && !string.Equals(state.rootNodeId, discoveredRootId, StringComparison.Ordinal))
+                result.Errors.Add($"rootNodeId \"{state.rootNodeId}\" does not match discovered root \"{discoveredRootId}\"");
+
+            foreach (var node in state.roadmap)
+            {
+                if (node == null || string.IsNullOrWhiteSpace(node.nodeId))
+                    continue;
+
+                // 非根节点必须引用存在的 parentId
+                if (!string.IsNullOrWhiteSpace(node.parentId) && !nodeById.ContainsKey(node.parentId))
+                    result.Errors.Add($"node \"{node.nodeId}\" has missing parentId \"{node.parentId}\"");
+
+                if (node.childrenIds == null)
+                    node.childrenIds = new List<string>();
+
+                // childrenIds 必须与 parentId 关系一致（父 -> 子）
+                for (int i = 0; i < node.childrenIds.Count; i++)
+                {
+                    var childId = node.childrenIds[i];
+                    if (string.IsNullOrWhiteSpace(childId))
+                    {
+                        result.Errors.Add($"node \"{node.nodeId}\" has empty childrenIds[{i}]");
+                        continue;
+                    }
+
+                    if (!nodeById.TryGetValue(childId, out var childNode))
+                    {
+                        result.Errors.Add($"node \"{node.nodeId}\" references missing child \"{childId}\"");
+                        continue;
+                    }
+
+                    if (!string.Equals(childNode.parentId, node.nodeId, StringComparison.Ordinal))
+                        result.Errors.Add($"parent/child mismatch: \"{node.nodeId}\" contains child \"{childId}\", but child.parentId is \"{childNode.parentId}\"");
+                }
+
+                // childrenIds 必须与 parentId 关系一致（子 -> 父）
+                if (!string.IsNullOrWhiteSpace(node.parentId) && nodeById.TryGetValue(node.parentId, out var parentNode))
+                {
+                    var parentChildren = parentNode.childrenIds ?? new List<string>();
+                    bool listedByParent = parentChildren.Contains(node.nodeId);
+                    if (!listedByParent)
+                        result.Errors.Add($"parent/child mismatch: node \"{node.nodeId}\" parentId is \"{node.parentId}\", but parent.childrenIds does not contain it");
+                }
+
+                // childrenIds 为空时 isLeaf 必须为 true
+                if ((node.childrenIds == null || node.childrenIds.Count == 0) && !node.isLeaf)
+                    result.Errors.Add($"node \"{node.nodeId}\" has empty childrenIds but isLeaf is false");
+
+                // 非叶子节点 assignedRoleId 必须为空
+                if (!node.isLeaf && !string.IsNullOrWhiteSpace(node.assignedRoleId))
+                    result.Errors.Add($"node \"{node.nodeId}\" is not leaf but assignedRoleId is set");
+            }
+
+            result.IsValid = result.Errors.Count == 0;
+            return result;
+        }
+
+        /// <summary>
+        /// 校验角色与叶子节点分配关系：
+        /// role.currentNodeId 必须指向叶子节点、叶子节点最多一个角色、单角色最多绑定一个节点。
+        /// </summary>
+        public static ValidationResult ValidateRoleAssignments(JourneyState state)
+        {
+            var result = new ValidationResult();
+            if (state == null)
+            {
+                result.Errors.Add("JourneyState is null");
+                return result;
+            }
+
+            var nodeById = new Dictionary<string, RoadmapNode>(StringComparer.Ordinal);
+            foreach (var node in state.roadmap)
+            {
+                if (node == null || string.IsNullOrWhiteSpace(node.nodeId))
+                    continue;
+
+                if (!nodeById.ContainsKey(node.nodeId))
+                    nodeById.Add(node.nodeId, node);
+            }
+
+            var roleById = new Dictionary<string, Role>(StringComparer.Ordinal);
+            for (int i = 0; i < state.roles.Count; i++)
+            {
+                var role = state.roles[i];
+                string pfx = $"roles[{i}]";
+                if (role == null)
+                {
+                    result.Errors.Add($"{pfx} is null");
+                    continue;
+                }
+
+                if (string.IsNullOrWhiteSpace(role.roleId))
+                {
+                    result.Errors.Add($"{pfx}.roleId cannot be empty");
+                    continue;
+                }
+
+                if (!roleById.TryAdd(role.roleId, role))
+                    result.Errors.Add($"Duplicate roleId: \"{role.roleId}\"");
+            }
+
+            // 角色 currentNodeId 若非空，必须指向叶子节点
+            // 同一个叶子节点最多绑定一个角色（通过 currentNodeId）
+            var nodeToRoleByCurrentBinding = new Dictionary<string, string>(StringComparer.Ordinal);
+            for (int i = 0; i < state.roles.Count; i++)
+            {
+                var role = state.roles[i];
+                string pfx = $"roles[{i}]";
+                if (role == null || string.IsNullOrWhiteSpace(role.roleId) || string.IsNullOrWhiteSpace(role.currentNodeId))
+                    continue;
+
+                if (!nodeById.TryGetValue(role.currentNodeId, out var node))
+                {
+                    result.Errors.Add($"{pfx}.currentNodeId \"{role.currentNodeId}\" not found in roadmap");
+                    continue;
+                }
+
+                if (!node.isLeaf)
+                    result.Errors.Add($"{pfx}.currentNodeId \"{role.currentNodeId}\" is not a leaf node");
+
+                if (nodeToRoleByCurrentBinding.TryGetValue(role.currentNodeId, out var existedRoleId))
+                    result.Errors.Add($"Leaf node \"{role.currentNodeId}\" is bound by multiple roles: \"{existedRoleId}\" and \"{role.roleId}\"");
+                else
+                    nodeToRoleByCurrentBinding.Add(role.currentNodeId, role.roleId);
+            }
+
+            // 同一个叶子节点最多分配一个角色（通过 assignedRoleId）
+            // 一个角色同一时刻最多绑定一个节点（通过 assignedRoleId 反向唯一）
+            var assignedRoleToNode = new Dictionary<string, string>(StringComparer.Ordinal);
+            for (int i = 0; i < state.roadmap.Count; i++)
+            {
+                var node = state.roadmap[i];
+                string pfx = $"roadmap[{i}]";
+                if (node == null || string.IsNullOrWhiteSpace(node.nodeId) || string.IsNullOrWhiteSpace(node.assignedRoleId))
+                    continue;
+
+                if (!node.isLeaf)
+                {
+                    result.Errors.Add($"{pfx}.assignedRoleId must be empty because node is not leaf");
+                    continue;
+                }
+
+                if (!roleById.ContainsKey(node.assignedRoleId))
+                    result.Errors.Add($"{pfx}.assignedRoleId \"{node.assignedRoleId}\" not found in roles");
+
+                if (assignedRoleToNode.TryGetValue(node.assignedRoleId, out var existedNodeId))
+                    result.Errors.Add($"Role \"{node.assignedRoleId}\" is assigned to multiple leaf nodes: \"{existedNodeId}\" and \"{node.nodeId}\"");
+                else
+                    assignedRoleToNode.Add(node.assignedRoleId, node.nodeId);
             }
 
             result.IsValid = result.Errors.Count == 0;
