@@ -1,0 +1,129 @@
+Journey 数据模型与接口简要说明（2026-03）
+
+1) 核心目标
+- Journey 表示一次完整任务旅程。
+- roadmap 使用树结构（root + children），叶子节点用于实际执行任务。
+- 角色可绑定叶子节点，在 Walking Scene 执行；完成后可在 Journal 记录成就。
+
+
+2) 主要枚举（JourneyModels.cs）
+- JourneyStatus: Draft / Active / Paused / Finished
+- RoleState: Idle / Generating / Working / FinishedWaitingClaim / FinishedWaitingView / Error / NotFound
+- NodeStatus: locked / unlocked / in_progress / completed
+- EventType: user_action / role_state_changed / map_update_applied / reminder
+
+
+3) 主要数据结构（JourneyModels.cs）
+
+3.1 JourneyState
+- schemaVersion: int（当前=2）
+- journeyId: string
+- name: string
+- goal: string
+- status: JourneyStatus
+- rootNodeId: string（树根节点 ID）
+- createdAt / updatedAt: long（Unix 秒）
+- roles: List<Role>
+- roadmap: List<RoadmapNode>
+- eventLog: List<EventRecord>
+- achievements: List<AchievementRecord>
+
+3.2 Role
+- roleId / name / avatarKey
+- windowBinding: WindowBinding
+- roleState: RoleState
+- currentNodeId: string（可选，当前绑定叶子节点）
+- spawnedInWalkingScene: bool
+- lastUpdateAt: long
+
+3.3 RoadmapNode（保留原类名）
+- nodeId / title / description / order / status / evidence
+- parentId: string（根节点为 null）
+- childrenIds: List<string>
+- depth: int（根=0）
+- isLeaf: bool
+- assignedRoleId: string（可选，仅叶子节点可分配）
+- leafCount: int（子树叶子数量）
+- isEditable / isDeletable / isExpandable: bool（仅叶子为 true）
+- terrainType: string（可选）
+
+3.4 其他
+- WindowBinding: windowId/titleHint/urlHint
+- Evidence: sourceRoleId/quote/rule/confidence
+- EventRecord: eventId/eventType/timestamp/summary/relatedNodeId/sourceRoleId
+- AchievementRecord: achievementId/title/description/unlockedAt/relatedNodeId
+
+
+4) 校验器接口（JourneyValidator）
+
+4.1 ValidateBasics(JourneyState state)
+- 基础 required 字段、schemaVersion、时间戳、nodeId 唯一性、evidence 合法性、event/achievement 引用合法性。
+
+4.2 ValidateTree(JourneyState state)
+- rootNodeId 必须存在于 roadmap。
+- parentId==null 的根节点必须且只能有一个，并与 rootNodeId 一致。
+- 非根节点的 parentId 必须存在。
+- childrenIds 与 parentId 必须双向一致（父->子、子->父）。
+- childrenIds 为空时 isLeaf 必须为 true。
+- 非叶子节点 assignedRoleId 必须为空。
+
+4.3 ValidateRoleAssignments(JourneyState state)
+- role.currentNodeId 若非空，必须指向叶子节点。
+- 同一叶子节点最多绑定一个角色（currentNodeId 角度）。
+- assignedRoleId 必须指向存在的 role。
+- 一个角色不能被多个叶子节点同时 assigned（assignedRoleId 反向唯一）。
+
+
+5) 服务层接口
+
+5.1 JourneyFactory
+- CreateNewJourney(string journeyName, string goal, List<Role> initialRoles, long nowUnixSeconds)
+  - 自动生成 journeyId
+  - 自动创建根节点并设置 rootNodeId
+  - 初始化 createdAt/updatedAt/status(Draft)/eventLog/achievements
+
+5.2 JourneyQueryService（只读）
+- GetRootNode(JourneyState)
+- GetNodeById(JourneyState, nodeId)
+- GetRoleById(JourneyState, roleId)
+- GetChildren(JourneyState, parentNodeId)
+- GetLeafNodes(JourneyState)
+- GetAssignedLeafNodes(JourneyState)
+- GetWorkingRoles(JourneyState)
+- GetLeafCount(JourneyState)
+- 约定：查不到时返回 null 或空列表，不抛异常
+
+5.3 JourneyMutationService（写操作）
+- AddChildNode(state, parentNodeId, childTitle, childDescription, now)
+  - 仅允许扩展叶子；父节点变非叶子；生成 child nodeId；重建派生字段并写 event
+- EditLeafNode(state, nodeId, newTitle, newDescription, now)
+  - 仅叶子可编辑；写 event
+- DeleteLeafNode(state, nodeId, now)
+  - 仅叶子可删；根不可删；若绑定角色先解绑；刷新树字段与 leafCount；写 event
+- AssignRoleToLeafNode(state, roleId, nodeId, now)
+  - 仅叶子可分配；角色单绑定、节点单绑定；成功后 node.assignedRoleId + role.currentNodeId + role.roleState=Working；写 event
+- UpdateRoleState(state, roleId, newState, now)
+  - 更新 roleState + lastUpdateAt；写 event
+- MarkLeafNodeCompleted(state, nodeId, evidence, now)
+  - 叶子置 completed + evidence；若有 assignedRoleId，则 roleState=FinishedWaitingClaim；写 event
+- ClaimCompletedRoleReward(state, roleId, now)
+  - 仅 roleState=FinishedWaitingClaim 可收获；清理 currentNodeId；roleState=Idle；spawnedInWalkingScene=false；可写入 achievements；写 event
+
+- 内部辅助（私有）：
+  - RebuildNodeDerivedFields
+  - RecalculateLeafCounts
+  - AddEvent
+
+
+6) Map Scene 对接建议（最小）
+- 节点点击：用 GetNodeById 获取详情并弹窗。
+- 叶子操作按钮显隐：基于 isLeaf + isEditable/isDeletable/isExpandable。
+- 扩展子任务：调用 AddChildNode。
+- 编辑叶子：调用 EditLeafNode。
+- 删除叶子：调用 DeleteLeafNode。
+- 分配角色：调用 AssignRoleToLeafNode。
+- 右侧叶子数量：显示 node.leafCount（必要时先触发一次树字段重建）。
+
+
+7) 关键约束一句话版
+- “只有叶子节点可编辑/删除/扩展/分配角色；一个角色同一时刻最多绑定一个叶子；一个叶子最多一个角色；完成后角色进入待领取，领取后归 Idle。”
