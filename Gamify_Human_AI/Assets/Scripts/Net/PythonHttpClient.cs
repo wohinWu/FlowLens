@@ -63,6 +63,14 @@ namespace GamifyHumanAI.Net
         }
 
         /// <summary>
+        /// 绑定当前 progress 判定上下文。
+        /// </summary>
+        public IEnumerator PostProgressContext(string requestJson, Action<bool, string> cb)
+        {
+            yield return PostJson("/agent/progress-context", requestJson, cb);
+        }
+
+        /// <summary>
         /// 第一步联调：创建“进展判定”异步任务。
         /// </summary>
         public IEnumerator PostProgressEvaluationJob(string requestJson, Action<bool, string> cb)

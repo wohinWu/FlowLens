@@ -125,20 +125,30 @@ public class StartSceneController : MonoBehaviour
         }
 
         subtasks = NormalizeToThreeSubtasks(subtasks, goal);
+        var childDrafts = new List<JourneyMutationService.ChildDraft>(subtasks.Count);
         for (int i = 0; i < subtasks.Count; i++)
         {
             var item = subtasks[i];
-            long nodeNow = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             string description = string.IsNullOrWhiteSpace(item.rationale)
                 ? item.description
                 : $"{item.description}\n\n拆分理由：{item.rationale}";
 
-            JourneyMutationService.AddChildNode(
-                state,
-                rootNode.nodeId,
-                item.title,
-                description,
-                nodeNow);
+            childDrafts.Add(new JourneyMutationService.ChildDraft
+            {
+                title = item.title,
+                description = description
+            });
+        }
+
+        long nodeNow = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var addedChildren = JourneyMutationService.ExpandLeafNodeToChildren(
+            state,
+            rootNode.nodeId,
+            childDrafts,
+            nodeNow);
+        if (addedChildren.Count != childDrafts.Count)
+        {
+            Debug.LogWarning($"[StartSceneController] Root split added {addedChildren.Count}/{childDrafts.Count} children.");
         }
 
         JourneyManager.Instance.SetActiveJourney(state);

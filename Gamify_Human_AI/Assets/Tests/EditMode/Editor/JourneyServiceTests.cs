@@ -44,6 +44,40 @@ namespace GamifyHumanAI.Tests
         }
 
         [Test]
+        public void ExpandLeafNodeToChildren_ShouldAddAllChildrenInSingleMutation()
+        {
+            var state = CreateJourneyWithOneRole();
+            var root = JourneyQueryService.GetRootNode(state);
+
+            var branch = JourneyMutationService.AddChildNode(
+                state,
+                root.nodeId,
+                "Branch",
+                "Branch Desc",
+                Now + 1);
+
+            var drafts = new List<JourneyMutationService.ChildDraft>
+            {
+                new JourneyMutationService.ChildDraft { title = "Subtask 1", description = "Desc 1" },
+                new JourneyMutationService.ChildDraft { title = "Subtask 2", description = "Desc 2" },
+            };
+
+            int eventCountBeforeExpand = state.eventLog.Count;
+            var added = JourneyMutationService.ExpandLeafNodeToChildren(
+                state,
+                branch.nodeId,
+                drafts,
+                Now + 2);
+
+            Assert.AreEqual(2, added.Count);
+            Assert.AreEqual(2, branch.childrenIds.Count);
+            Assert.IsFalse(branch.isLeaf);
+            Assert.AreEqual(2, branch.leafCount);
+            Assert.AreEqual(2, root.leafCount);
+            Assert.AreEqual(eventCountBeforeExpand + 2, state.eventLog.Count);
+        }
+
+        [Test]
         public void EditLeafNode_ShouldOnlyAllowLeaf()
         {
             var state = CreateJourneyWithOneRole();

@@ -9,6 +9,12 @@ namespace GamifyHumanAI.Data
     /// </summary>
     public static class JourneyMutationService
     {
+        public sealed class ChildDraft
+        {
+            public string title;
+            public string description;
+        }
+
         public static RoadmapNode AddChildNode(
             JourneyState state,
             string parentNodeId,
@@ -61,6 +67,72 @@ namespace GamifyHumanAI.Data
                 relatedNodeId: child.nodeId);
 
             return child;
+        }
+
+        public static List<RoadmapNode> ExpandLeafNodeToChildren(
+            JourneyState state,
+            string parentNodeId,
+            IList<ChildDraft> children,
+            long nowUnixSeconds)
+        {
+            var addedChildren = new List<RoadmapNode>();
+            if (state == null || children == null || children.Count == 0)
+                return addedChildren;
+
+            var parent = JourneyQueryService.GetNodeById(state, parentNodeId);
+            if (parent == null || !parent.isLeaf)
+                return addedChildren;
+
+            if (parent.childrenIds == null) parent.childrenIds = new List<string>();
+
+            for (int i = 0; i < children.Count; i++)
+            {
+                var childDraft = children[i];
+                if (childDraft == null) continue;
+
+                var child = new RoadmapNode
+                {
+                    nodeId = Guid.NewGuid().ToString(),
+                    title = childDraft.title,
+                    description = childDraft.description,
+                    order = parent.childrenIds.Count,
+                    status = NodeStatus.unlocked,
+
+                    parentId = parent.nodeId,
+                    childrenIds = new List<string>(),
+                    depth = parent.depth + 1,
+                    isLeaf = true,
+                    assignedRoleId = null,
+                    leafCount = 1,
+                    isEditable = true,
+                    isDeletable = true,
+                    isExpandable = true,
+                    terrainType = parent.terrainType,
+                };
+
+                state.roadmap.Add(child);
+                parent.childrenIds.Add(child.nodeId);
+                addedChildren.Add(child);
+            }
+
+            if (addedChildren.Count == 0)
+                return addedChildren;
+
+            RebuildNodeDerivedFields(state);
+            state.updatedAt = nowUnixSeconds;
+
+            for (int i = 0; i < addedChildren.Count; i++)
+            {
+                var child = addedChildren[i];
+                AddEvent(
+                    state,
+                    EventType.map_update_applied,
+                    $"Child node added under [{parent.title}]: {child.title}",
+                    nowUnixSeconds,
+                    relatedNodeId: child.nodeId);
+            }
+
+            return addedChildren;
         }
 
         public static bool EditLeafNode(
