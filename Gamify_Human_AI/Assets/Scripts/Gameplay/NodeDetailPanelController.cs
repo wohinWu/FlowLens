@@ -92,8 +92,16 @@ public class NodeDetailPanelController : MonoBehaviour
 
     public void Show()
     {
-        if (_panelRoot != null) _panelRoot.SetActive(true);
-        else gameObject.SetActive(true);
+        if (_panelRoot != null)
+        {
+            _panelRoot.SetActive(true);
+            _panelRoot.transform.SetAsLastSibling();
+        }
+        else
+        {
+            gameObject.SetActive(true);
+            transform.SetAsLastSibling();
+        }
     }
 
     public void Hide()

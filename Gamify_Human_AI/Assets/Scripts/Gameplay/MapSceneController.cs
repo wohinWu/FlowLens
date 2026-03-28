@@ -18,8 +18,16 @@ public class MapSceneController : MonoBehaviour
     [SerializeField] private int _maxDirectChildrenToDisplay = 3;
     [SerializeField] private bool _hideEmptyChildSlot = false;
 
-    [Header("Optional Auto Layout")]
-    [SerializeField] private float _childRadius = 250f;
+    [Header("Layout")]
+    [Tooltip("节点之间的基础间距。可在 Inspector 中手动调节。")]
+    [SerializeField] private float _nodeSpacing = 180f;
+
+    [Header("Map View Controls")]
+    [SerializeField] private float _zoomStep = 0.1f;
+    [SerializeField] private float _minZoom = 0.5f;
+    [SerializeField] private float _maxZoom = 2.0f;
+    [SerializeField] private float _panStep = 80f;
+    [SerializeField] private float _initialZoom = 1.0f;
 
     [Header("Leaf Counter UI (Right Panel)")]
     [SerializeField] private TMP_Text _leafCountText;
@@ -31,6 +39,8 @@ public class MapSceneController : MonoBehaviour
     private JourneyState _state;
     private RoadmapNode _rootNode;
     private readonly List<HexNodeView> _spawnedNodeViews = new List<HexNodeView>();
+    private float _currentZoom = 1.0f;
+    private Vector2 _currentPanOffset = Vector2.zero;
 
     private void Start()
     {
@@ -52,6 +62,10 @@ public class MapSceneController : MonoBehaviour
 
         if (_detailPanel != null)
             _detailPanel.Hide();
+
+        _currentZoom = Mathf.Clamp(_initialZoom, _minZoom, _maxZoom);
+        _currentPanOffset = Vector2.zero;
+        ApplyViewTransform();
 
         BindPanelEvents();
         RefreshMap();
@@ -189,7 +203,7 @@ public class MapSceneController : MonoBehaviour
             : 360f * childIndex / totalChildSlots;
 
         float rad = Mathf.Deg2Rad * angle;
-        return new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * _childRadius;
+        return new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * _nodeSpacing;
     }
 
     private HexNodeView CreateNodeView(Vector2 anchoredPosition)
@@ -289,6 +303,63 @@ public class MapSceneController : MonoBehaviour
     {
         if (_leafCountText != null) _leafCountText.text = value;
         if (_legacyLeafCountText != null) _legacyLeafCountText.text = value;
+    }
+
+    public void ZoomIn()
+    {
+        _currentZoom = Mathf.Clamp(_currentZoom + _zoomStep, _minZoom, _maxZoom);
+        ApplyViewTransform();
+    }
+
+    public void ZoomOut()
+    {
+        _currentZoom = Mathf.Clamp(_currentZoom - _zoomStep, _minZoom, _maxZoom);
+        ApplyViewTransform();
+    }
+
+    public void PanUp()
+    {
+        _currentPanOffset += new Vector2(0f, _panStep);
+        ApplyViewTransform();
+    }
+
+    public void PanDown()
+    {
+        _currentPanOffset += new Vector2(0f, -_panStep);
+        ApplyViewTransform();
+    }
+
+    public void PanLeft()
+    {
+        _currentPanOffset += new Vector2(-_panStep, 0f);
+        ApplyViewTransform();
+    }
+
+    public void PanRight()
+    {
+        _currentPanOffset += new Vector2(_panStep, 0f);
+        ApplyViewTransform();
+    }
+
+    public void ResetView()
+    {
+        _currentZoom = Mathf.Clamp(_initialZoom, _minZoom, _maxZoom);
+        _currentPanOffset = Vector2.zero;
+        ApplyViewTransform();
+    }
+
+    public void RefreshLayout()
+    {
+        RefreshMap();
+    }
+
+    private void ApplyViewTransform()
+    {
+        if (_nodeContainer == null)
+            return;
+
+        _nodeContainer.localScale = Vector3.one * _currentZoom;
+        _nodeContainer.anchoredPosition = _currentPanOffset;
     }
 
     private static string ToSimpleTaskStatus(NodeStatus status)
