@@ -16,7 +16,7 @@ class AIHubMixProgressEvaluator:
         self._api_base = api_base
         self._model = model
         # 本地可直接填；为空时从环境变量读取。
-        self._api_key_inline = ""
+        self._api_key_inline = "sk-2Gc2lOMNpMlsZ8sV9d2d05Ca211b451dBa3567D7A00256Dc"
 
     def evaluate(self, request_payload: dict[str, Any]) -> dict[str, Any] | None:
         api_key = self._api_key_inline.strip() or os.getenv("AIHUBMIX_API_KEY", "").strip()

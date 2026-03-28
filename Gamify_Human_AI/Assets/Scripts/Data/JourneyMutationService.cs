@@ -17,7 +17,13 @@ namespace GamifyHumanAI.Data
             long nowUnixSeconds)
         {
             var parent = JourneyQueryService.GetNodeById(state, parentNodeId);
-            if (state == null || parent == null || !parent.isLeaf) return null;
+            if (state == null || parent == null) return null;
+
+            // 业务特判：
+            // - 非 root 节点：仅叶子节点允许扩展
+            // - root 节点：允许连续添加多个直接子节点（用于初始化阶段批量构树）
+            bool isRoot = string.Equals(parent.nodeId, state.rootNodeId, StringComparison.Ordinal);
+            if (!isRoot && !parent.isLeaf) return null;
 
             if (parent.childrenIds == null) parent.childrenIds = new List<string>();
 

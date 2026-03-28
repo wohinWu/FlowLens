@@ -20,6 +20,7 @@ class ChatGPTSessionManager:
 
         self._last_user_count = 0
         self._last_assistant_count = 0
+        self._last_generic_count = 0
         self._lock = asyncio.Lock()
 
     async def start_session(self, url: str, push_message: MessagePusher) -> dict[str, Any]:
@@ -38,6 +39,7 @@ class ChatGPTSessionManager:
 
             self._last_user_count = 0
             self._last_assistant_count = 0
+            self._last_generic_count = 0
             self._poll_task = asyncio.create_task(self._poll_loop(push_message))
 
             return {"status": "started", "url": url}
@@ -66,8 +68,9 @@ class ChatGPTSessionManager:
             if page is None or page.is_closed():
                 return
 
-            user_texts = await self._collect_texts(page, '[data-message-author-role="user"]')
-            assistant_texts = await self._collect_texts(page, '[data-message-author-role="assistant"]')
+            # 多平台兼容：按 role 走候选选择器聚合，支持 ChatGPT / Kimi / 通用聊天页面。
+            user_texts = await self._collect_role_texts(page, "user")
+            assistant_texts = await self._collect_role_texts(page, "assistant")
 
             if len(user_texts) > self._last_user_count:
                 for text in user_texts[self._last_user_count :]:
@@ -78,6 +81,100 @@ class ChatGPTSessionManager:
                 for text in assistant_texts[self._last_assistant_count :]:
                     await push_message(self._to_payload("assistant_message", text))
                 self._last_assistant_count = len(assistant_texts)
+
+            # Kimi/其他站点兜底：若标准 role 选择器抓不到 assistant，
+            # 则退化为通用消息块抓取，先保证“有内容可回传”。
+            if len(assistant_texts) == 0:
+                generic_texts = await self._collect_generic_texts(page)
+                if len(generic_texts) > self._last_generic_count:
+                    for text in generic_texts[self._last_generic_count :]:
+                        await push_message(self._to_payload("assistant_message", text))
+                self._last_generic_count = len(generic_texts)
+
+    async def _collect_role_texts(self, page: Page, role: str) -> list[str]:
+        selectors = self._selectors_for_role(role)
+        merged: list[str] = []
+        seen: set[str] = set()
+
+        for selector in selectors:
+            values = await self._collect_texts(page, selector)
+            for text in values:
+                normalized = self._normalize_text(text)
+                if not normalized or normalized in seen:
+                    continue
+                seen.add(normalized)
+                merged.append(normalized)
+
+        # 兜底：如果常见选择器都没抓到，再尝试一组通用 class 规则（对 Kimi/新版本页面更稳）。
+        if not merged:
+            fallback_values = await self._collect_texts(page, self._fallback_selector_for_role(role))
+            for text in fallback_values:
+                normalized = self._normalize_text(text)
+                if not normalized or normalized in seen:
+                    continue
+                seen.add(normalized)
+                merged.append(normalized)
+
+        return merged
+
+    @staticmethod
+    def _selectors_for_role(role: str) -> list[str]:
+        if role == "user":
+            return [
+                '[data-message-author-role="user"]',          # ChatGPT
+                '[data-role="user"]',                          # 部分实现
+                '[data-author-role="user"]',                   # 部分实现
+                '[data-testid*="user"]',
+                '[data-testid*="human"]',
+                ".message.user",
+                ".message-item.user",
+                ".chat-message.user",
+                ".msg.user",
+                ".bubble.user",
+                "article.user",
+                ".user-message",
+            ]
+        return [
+            '[data-message-author-role="assistant"]',          # ChatGPT
+            '[data-role="assistant"]',
+            '[data-author-role="assistant"]',
+            '[data-testid*="assistant"]',
+            '[data-testid*="ai"]',
+            '[data-testid*="bot"]',
+            ".message.assistant",
+            ".message-item.assistant",
+            ".chat-message.assistant",
+            ".msg.assistant",
+            ".bubble.assistant",
+            ".message.ai",
+            ".message-item.ai",
+            ".chat-message.ai",
+            ".msg.ai",
+            ".bubble.ai",
+            "article.assistant",
+            ".assistant-message",
+            ".ai-message",
+            ".bot-message",
+            ".markdown-body",
+            ".markdown.prose",
+        ]
+
+    @staticmethod
+    def _fallback_selector_for_role(role: str) -> str:
+        if role == "user":
+            return (
+                '[class*="user-message"], [class*="user_msg"], [class*="user-bubble"], '
+                '[class*="from-user"], [class*="human-message"], [class*="question"]'
+            )
+        return (
+            '[class*="assistant-message"], [class*="assistant_msg"], [class*="ai-message"], '
+            '[class*="from-assistant"], [class*="bot-message"], [class*="model-message"], '
+            '[class*="answer"], [class*="response"]'
+        )
+
+    @staticmethod
+    def _normalize_text(text: str) -> str:
+        return " ".join((text or "").split()).strip()
 
     async def _collect_texts(self, page: Page, selector: str) -> list[str]:
         try:
@@ -94,6 +191,33 @@ class ChatGPTSessionManager:
             return values
         except Exception:
             return []
+
+    async def _collect_generic_texts(self, page: Page) -> list[str]:
+        selectors = [
+            ".markdown",
+            ".markdown-body",
+            ".prose",
+            "[data-testid*='message']",
+            "[class*='message-content']",
+            "[class*='chat-message']",
+            "[class*='assistant'] .markdown",
+            "[class*='answer']",
+        ]
+
+        merged: list[str] = []
+        seen: set[str] = set()
+        for selector in selectors:
+            values = await self._collect_texts(page, selector)
+            for text in values:
+                normalized = self._normalize_text(text)
+                # 过滤过短文本，降低把按钮/菜单误判成消息的概率。
+                if len(normalized) < 12:
+                    continue
+                if normalized in seen:
+                    continue
+                seen.add(normalized)
+                merged.append(normalized)
+        return merged
 
     @staticmethod
     def _to_payload(msg_type: str, text: str) -> dict[str, str]:

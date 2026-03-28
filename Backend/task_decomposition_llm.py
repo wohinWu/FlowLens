@@ -16,7 +16,7 @@ class AIHubMixTaskDecomposer:
         self._api_base = api_base
         self._model = model
         # 本地开发可直接填 key；为空时会读取环境变量 AIHUBMIX_API_KEY。
-        self._api_key_inline = ""
+        self._api_key_inline = "sk-2Gc2lOMNpMlsZ8sV9d2d05Ca211b451dBa3567D7A00256Dc"
 
     def generate(
         self,

@@ -59,6 +59,23 @@ public class JourneyInitPanelController : MonoBehaviour
             gameObject.SetActive(false);
     }
 
+    public void SetInteractable(bool interactable)
+    {
+        if (_goButton != null)
+            _goButton.interactable = interactable;
+        if (_cancelButton != null)
+            _cancelButton.interactable = interactable;
+
+        if (_nameInput != null)
+            _nameInput.interactable = interactable;
+        if (_goalInput != null)
+            _goalInput.interactable = interactable;
+        if (_legacyNameInput != null)
+            _legacyNameInput.interactable = interactable;
+        if (_legacyGoalInput != null)
+            _legacyGoalInput.interactable = interactable;
+    }
+
     private void OnClickGo()
     {
         string name = GetNameInput().Trim();
