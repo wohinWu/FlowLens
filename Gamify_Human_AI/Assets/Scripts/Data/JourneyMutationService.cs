@@ -220,6 +220,8 @@ namespace GamifyHumanAI.Data
             }
 
             node.assignedRoleId = role.roleId;
+            if (node.status == NodeStatus.unlocked || node.status == NodeStatus.locked)
+                node.status = NodeStatus.in_progress;
             role.currentNodeId = node.nodeId;
             role.roleState = RoleState.Working;
             role.lastUpdateAt = nowUnixSeconds;

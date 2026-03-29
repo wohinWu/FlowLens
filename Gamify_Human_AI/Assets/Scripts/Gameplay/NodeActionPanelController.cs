@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 节点操作弹窗（Edit / Expand / Delete 共用）：
+/// 节点操作弹窗（Edit / Role / Expand / Delete 共用）：
 /// - 仅负责展示与收集输入
 /// - 通过回调把操作参数传递给流程层
 /// - 不直接修改 Journey 数据
@@ -38,6 +38,7 @@ public class NodeActionPanelController : MonoBehaviour
     [SerializeField] private Button _cancelButton;
 
     public Action<string, string, string, string> OnEditSubmit;
+    public Action<string, string, string> OnRoleSubmit;
     public Action<string, string> OnExpandSubmit;
     public Action<string> OnDeleteConfirm;
     public Action OnCancel;
@@ -46,6 +47,7 @@ public class NodeActionPanelController : MonoBehaviour
     {
         None,
         Edit,
+        Role,
         Expand,
         Delete
     }
@@ -71,11 +73,27 @@ public class NodeActionPanelController : MonoBehaviour
         _currentNodeId = nodeId;
 
         SetText(_headerText, _legacyHeaderText, "Edit Task");
-        SetText(_messageText, _legacyMessageText, "修改任务名称、内容，并可填 URL 发起 progress evaluation。");
-        SetRowsVisible(nameVisible: true, descriptionVisible: true, urlVisible: true);
+        SetText(_messageText, _legacyMessageText, "修改任务名称与内容。");
+        SetRowsVisible(nameVisible: true, descriptionVisible: true, urlVisible: false);
 
         SetInputValue(_nameInput, _legacyNameInput, title);
         SetInputValue(_descriptionInput, _legacyDescriptionInput, description);
+        SetInputValue(_urlInput, _legacyUrlInput, string.Empty);
+
+        Show();
+    }
+
+    public void ShowRoleBinding(string nodeId, string defaultRoleId, string defaultUrl)
+    {
+        _mode = PanelMode.Role;
+        _currentNodeId = nodeId;
+
+        SetText(_headerText, _legacyHeaderText, "Bind Role");
+        SetText(_messageText, _legacyMessageText, "绑定 role_id 与外部聊天 URL。保存后会通过 Playwright 新开标签页。");
+        SetRowsVisible(nameVisible: true, descriptionVisible: false, urlVisible: true);
+
+        SetInputValue(_nameInput, _legacyNameInput, defaultRoleId);
+        SetInputValue(_descriptionInput, _legacyDescriptionInput, string.Empty);
         SetInputValue(_urlInput, _legacyUrlInput, defaultUrl);
 
         Show();
@@ -150,6 +168,12 @@ public class NodeActionPanelController : MonoBehaviour
                     _currentNodeId,
                     GetInputValue(_nameInput, _legacyNameInput).Trim(),
                     GetInputValue(_descriptionInput, _legacyDescriptionInput).Trim(),
+                    GetInputValue(_urlInput, _legacyUrlInput).Trim());
+                break;
+            case PanelMode.Role:
+                OnRoleSubmit?.Invoke(
+                    _currentNodeId,
+                    GetInputValue(_nameInput, _legacyNameInput).Trim(),
                     GetInputValue(_urlInput, _legacyUrlInput).Trim());
                 break;
             case PanelMode.Expand:

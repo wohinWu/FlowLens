@@ -27,9 +27,10 @@ class ChatGPTSessionManager:
         async with self._lock:
             await self._ensure_context()
             await self._stop_polling()
-            await self._close_current_page()
 
             assert self._context is not None
+            # 每次绑定都新开一个标签页，避免后绑定 URL 覆盖前一个任务的页面。
+            # 当前轮询仍聚焦最新标签页；后续可按 window_id 扩展多页并行监听。
             self._page = await self._context.new_page()
             try:
                 await self._page.goto(url, wait_until="domcontentloaded", timeout=60_000)

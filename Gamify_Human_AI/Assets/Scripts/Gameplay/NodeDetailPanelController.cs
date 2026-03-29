@@ -30,11 +30,13 @@ public class NodeDetailPanelController : MonoBehaviour
 
     [Header("Buttons")]
     [SerializeField] private Button _editButton;
+    [SerializeField] private Button _roleButton;
     [SerializeField] private Button _deleteButton;
     [SerializeField] private Button _expandButton;
     [SerializeField] private Button _closeButton;
 
     public Action<string> OnEditRequested;
+    public Action<string> OnRoleRequested;
     public Action<string> OnDeleteRequested;
     public Action<string> OnExpandRequested;
     public Action OnCloseRequested;
@@ -44,6 +46,7 @@ public class NodeDetailPanelController : MonoBehaviour
     private void Awake()
     {
         if (_editButton != null) _editButton.onClick.AddListener(HandleEdit);
+        if (_roleButton != null) _roleButton.onClick.AddListener(HandleRole);
         if (_deleteButton != null) _deleteButton.onClick.AddListener(HandleDelete);
         if (_expandButton != null) _expandButton.onClick.AddListener(HandleExpand);
         if (_closeButton != null) _closeButton.onClick.AddListener(HandleClose);
@@ -52,6 +55,7 @@ public class NodeDetailPanelController : MonoBehaviour
     private void OnDestroy()
     {
         if (_editButton != null) _editButton.onClick.RemoveListener(HandleEdit);
+        if (_roleButton != null) _roleButton.onClick.RemoveListener(HandleRole);
         if (_deleteButton != null) _deleteButton.onClick.RemoveListener(HandleDelete);
         if (_expandButton != null) _expandButton.onClick.RemoveListener(HandleExpand);
         if (_closeButton != null) _closeButton.onClick.RemoveListener(HandleClose);
@@ -84,6 +88,7 @@ public class NodeDetailPanelController : MonoBehaviour
         SetText(_roleInfoText, _legacyRoleInfoText, roleInfo);
 
         if (_editButton != null) _editButton.gameObject.SetActive(isLeaf);
+        if (_roleButton != null) _roleButton.gameObject.SetActive(isLeaf);
         if (_deleteButton != null) _deleteButton.gameObject.SetActive(isLeaf);
         if (_expandButton != null) _expandButton.gameObject.SetActive(isLeaf);
 
@@ -120,6 +125,12 @@ public class NodeDetailPanelController : MonoBehaviour
     {
         if (!string.IsNullOrWhiteSpace(_currentNodeId))
             OnDeleteRequested?.Invoke(_currentNodeId);
+    }
+
+    private void HandleRole()
+    {
+        if (!string.IsNullOrWhiteSpace(_currentNodeId))
+            OnRoleRequested?.Invoke(_currentNodeId);
     }
 
     private void HandleExpand()

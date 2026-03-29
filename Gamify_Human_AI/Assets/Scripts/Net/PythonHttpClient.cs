@@ -55,6 +55,15 @@ namespace GamifyHumanAI.Net
         }
 
         /// <summary>
+        /// 启动/重启 Playwright 聊天会话窗口。
+        /// 与 ChatGptBridgeClient 保持一致：POST /start-session { url }。
+        /// </summary>
+        public IEnumerator PostStartSession(string requestJson, Action<bool, string> cb)
+        {
+            yield return PostJson("/start-session", requestJson, cb);
+        }
+
+        /// <summary>
         /// 第一步联调：创建“任务拆分”异步任务。
         /// </summary>
         public IEnumerator PostTaskDecompositionJob(string requestJson, Action<bool, string> cb)

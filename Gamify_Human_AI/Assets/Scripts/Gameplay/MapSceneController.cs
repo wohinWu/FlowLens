@@ -19,7 +19,6 @@ public class MapSceneController : MonoBehaviour
     [Header("Node Rendering")]
     [SerializeField] private RectTransform _nodeContainer;
     [SerializeField] private HexNodeView _hexNodePrefab;
-    [SerializeField] private int _maxDirectChildrenToDisplay = 3;
     [SerializeField] private bool _hideEmptyChildSlot = false;
 
     [Header("Layout")]
@@ -47,7 +46,7 @@ public class MapSceneController : MonoBehaviour
     [SerializeField] private int _nonRootExpandChildCount = 2;
     [SerializeField] private float _jobPollIntervalSeconds = 0.5f;
     [SerializeField] private int _maxJobPollCount = 20;
-    [SerializeField] private string _defaultProgressEvaluationUrl = "https://chatgpt.com/";
+    [SerializeField] private string _defaultExternalChatUrl = "https://chatgpt.com/";
 
     private JourneyState _state;
     private RoadmapNode _rootNode;
@@ -116,11 +115,13 @@ public class MapSceneController : MonoBehaviour
         if (_detailPanel != null)
         {
             _detailPanel.OnEditRequested -= HandleEditRequested;
+            _detailPanel.OnRoleRequested -= HandleRoleRequested;
             _detailPanel.OnDeleteRequested -= HandleDeleteRequested;
             _detailPanel.OnExpandRequested -= HandleExpandRequested;
             _detailPanel.OnCloseRequested -= HandlePanelClosed;
 
             _detailPanel.OnEditRequested += HandleEditRequested;
+            _detailPanel.OnRoleRequested += HandleRoleRequested;
             _detailPanel.OnDeleteRequested += HandleDeleteRequested;
             _detailPanel.OnExpandRequested += HandleExpandRequested;
             _detailPanel.OnCloseRequested += HandlePanelClosed;
@@ -129,11 +130,13 @@ public class MapSceneController : MonoBehaviour
         if (_actionPanel != null)
         {
             _actionPanel.OnEditSubmit -= HandleEditSubmit;
+            _actionPanel.OnRoleSubmit -= HandleRoleSubmit;
             _actionPanel.OnExpandSubmit -= HandleExpandSubmit;
             _actionPanel.OnDeleteConfirm -= HandleDeleteConfirm;
             _actionPanel.OnCancel -= HandleActionPanelCancel;
 
             _actionPanel.OnEditSubmit += HandleEditSubmit;
+            _actionPanel.OnRoleSubmit += HandleRoleSubmit;
             _actionPanel.OnExpandSubmit += HandleExpandSubmit;
             _actionPanel.OnDeleteConfirm += HandleDeleteConfirm;
             _actionPanel.OnCancel += HandleActionPanelCancel;
@@ -151,6 +154,7 @@ public class MapSceneController : MonoBehaviour
         if (_detailPanel != null)
         {
             _detailPanel.OnEditRequested -= HandleEditRequested;
+            _detailPanel.OnRoleRequested -= HandleRoleRequested;
             _detailPanel.OnDeleteRequested -= HandleDeleteRequested;
             _detailPanel.OnExpandRequested -= HandleExpandRequested;
             _detailPanel.OnCloseRequested -= HandlePanelClosed;
@@ -159,6 +163,7 @@ public class MapSceneController : MonoBehaviour
         if (_actionPanel != null)
         {
             _actionPanel.OnEditSubmit -= HandleEditSubmit;
+            _actionPanel.OnRoleSubmit -= HandleRoleSubmit;
             _actionPanel.OnExpandSubmit -= HandleExpandSubmit;
             _actionPanel.OnDeleteConfirm -= HandleDeleteConfirm;
             _actionPanel.OnCancel -= HandleActionPanelCancel;
@@ -553,7 +558,20 @@ public class MapSceneController : MonoBehaviour
             nodeId,
             node.title,
             node.description,
-            _defaultProgressEvaluationUrl);
+            string.Empty);
+    }
+
+    private void HandleRoleRequested(string nodeId)
+    {
+        if (_actionInProgress || _actionPanel == null || _state == null) return;
+
+        var node = JourneyQueryService.GetNodeById(_state, nodeId);
+        if (node == null || !node.isLeaf) return;
+
+        _pendingActionNodeId = nodeId;
+        string defaultRoleId = ResolveDefaultRoleIdForNode(node);
+        string defaultExternalUrl = ResolveDefaultExternalUrlForNode(node);
+        _actionPanel.ShowRoleBinding(nodeId, defaultRoleId, defaultExternalUrl);
     }
 
     private void HandleDeleteRequested(string nodeId)
@@ -588,12 +606,20 @@ public class MapSceneController : MonoBehaviour
             _actionPanel.Hide();
     }
 
-    private void HandleEditSubmit(string nodeId, string newTitle, string newDescription, string progressUrl)
+    private void HandleEditSubmit(string nodeId, string newTitle, string newDescription, string externalChatUrl)
     {
         if (_actionInProgress)
             return;
         string targetNodeId = string.IsNullOrWhiteSpace(_pendingActionNodeId) ? nodeId : _pendingActionNodeId;
-        StartCoroutine(EditLeafNodeFlow(targetNodeId, newTitle, newDescription, progressUrl));
+        StartCoroutine(EditLeafNodeFlow(targetNodeId, newTitle, newDescription));
+    }
+
+    private void HandleRoleSubmit(string nodeId, string roleIdOrEmpty, string externalChatUrl)
+    {
+        if (_actionInProgress)
+            return;
+        string targetNodeId = string.IsNullOrWhiteSpace(_pendingActionNodeId) ? nodeId : _pendingActionNodeId;
+        StartCoroutine(RoleBindingFlow(targetNodeId, roleIdOrEmpty, externalChatUrl));
     }
 
     private void HandleExpandSubmit(string nodeId, string rawDescription)
@@ -612,7 +638,7 @@ public class MapSceneController : MonoBehaviour
         StartCoroutine(DeleteLeafNodeFlow(targetNodeId));
     }
 
-    private IEnumerator EditLeafNodeFlow(string nodeId, string newTitle, string newDescription, string progressUrl)
+    private IEnumerator EditLeafNodeFlow(string nodeId, string newTitle, string newDescription)
     {
         _actionInProgress = true;
         if (_actionPanel != null) _actionPanel.SetInteractable(false);
@@ -640,9 +666,6 @@ public class MapSceneController : MonoBehaviour
             yield break;
         }
 
-        if (_enableBackendActions)
-            yield return TryCreateProgressEvaluationJob(nodeId);
-
         JourneyManager.Instance.SetActiveJourney(_state);
         JourneyManager.Instance.Save();
         RefreshMap();
@@ -652,6 +675,64 @@ public class MapSceneController : MonoBehaviour
             var node = JourneyQueryService.GetNodeById(_state, nodeId);
             if (node != null)
                 _detailPanel.ShowNode(_state, node);
+        }
+
+        FinishActionFlow();
+    }
+
+    private IEnumerator RoleBindingFlow(string nodeId, string roleIdOrEmpty, string externalChatUrl)
+    {
+        _actionInProgress = true;
+        if (_actionPanel != null) _actionPanel.SetInteractable(false);
+
+        _state = JourneyManager.Instance.GetActiveJourney();
+        var node = _state != null ? JourneyQueryService.GetNodeById(_state, nodeId) : null;
+        if (_state == null || node == null || !node.isLeaf)
+        {
+            FinishActionFlow();
+            yield break;
+        }
+
+        if (string.IsNullOrWhiteSpace(externalChatUrl))
+        {
+            Debug.LogWarning("[MapSceneController] Role binding requires external chat URL.");
+            FinishActionFlow();
+            yield break;
+        }
+
+        long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        string requestedRoleId = string.IsNullOrWhiteSpace(roleIdOrEmpty)
+            ? ResolveDefaultRoleIdForNode(node)
+            : roleIdOrEmpty.Trim();
+
+        var role = EnsureRoleExistsForBinding(_state, requestedRoleId, now);
+        if (role == null)
+        {
+            Debug.LogWarning($"[MapSceneController] Failed to prepare role for node: {nodeId}");
+            FinishActionFlow();
+            yield break;
+        }
+
+        bool assigned = JourneyMutationService.AssignRoleToLeafNode(_state, role.roleId, nodeId, now);
+        if (!assigned && !string.Equals(node.assignedRoleId, role.roleId, StringComparison.Ordinal))
+        {
+            Debug.LogWarning($"[MapSceneController] Assign role failed. role={role.roleId}, node={nodeId}");
+            FinishActionFlow();
+            yield break;
+        }
+
+        BindExternalChatWindowForNode(nodeId, externalChatUrl, now);
+        yield return StartPlaywrightSessionForNode(nodeId, externalChatUrl);
+
+        JourneyManager.Instance.SetActiveJourney(_state);
+        JourneyManager.Instance.Save();
+        RefreshMap();
+
+        if (_detailPanel != null)
+        {
+            var refreshedNode = JourneyQueryService.GetNodeById(_state, nodeId);
+            if (refreshedNode != null)
+                _detailPanel.ShowNode(_state, refreshedNode);
         }
 
         FinishActionFlow();
@@ -765,58 +846,166 @@ public class MapSceneController : MonoBehaviour
         }
     }
 
-    private IEnumerator TryCreateProgressEvaluationJob(string nodeId)
+    private string ResolveDefaultExternalUrlForNode(RoadmapNode node)
     {
-        var node = JourneyQueryService.GetNodeById(_state, nodeId);
-        if (node == null)
-            yield break;
+        if (_state == null || node == null || string.IsNullOrWhiteSpace(node.assignedRoleId))
+            return _defaultExternalChatUrl;
 
-        var role = !string.IsNullOrWhiteSpace(node.assignedRoleId)
-            ? JourneyQueryService.GetRoleById(_state, node.assignedRoleId)
-            : null;
+        var role = JourneyQueryService.GetRoleById(_state, node.assignedRoleId);
+        if (role?.windowBinding != null && !string.IsNullOrWhiteSpace(role.windowBinding.urlHint))
+            return role.windowBinding.urlHint;
 
-        var request = new ProgressEvaluationJobRequestDto
+        return _defaultExternalChatUrl;
+    }
+
+    private string ResolveDefaultRoleIdForNode(RoadmapNode node)
+    {
+        if (_state == null || node == null)
+            return $"role_{Guid.NewGuid().ToString("N").Substring(0, 8)}";
+
+        if (!string.IsNullOrWhiteSpace(node.assignedRoleId))
+            return node.assignedRoleId;
+
+        for (int i = 0; i < _state.roles.Count; i++)
         {
-            request_id = $"req_progress_{Guid.NewGuid().ToString("N").Substring(0, 10)}",
-            journey_id = _state.journeyId,
-            node = new ProgressNodeDto
+            var role = _state.roles[i];
+            if (role == null || string.IsNullOrWhiteSpace(role.roleId)) continue;
+            if (string.IsNullOrWhiteSpace(role.currentNodeId) && role.roleState == RoleState.Idle)
+                return role.roleId;
+        }
+
+        return $"role_{Guid.NewGuid().ToString("N").Substring(0, 8)}";
+    }
+
+    private Role EnsureRoleExistsForBinding(JourneyState state, string roleId, long nowUnixSeconds)
+    {
+        if (state == null || string.IsNullOrWhiteSpace(roleId))
+            return null;
+
+        string normalizedRoleId = roleId.Trim();
+        var role = JourneyQueryService.GetRoleById(state, normalizedRoleId);
+        if (role != null)
+            return role;
+
+        role = new Role
+        {
+            roleId = normalizedRoleId,
+            name = normalizedRoleId,
+            avatarKey = "avatar_default",
+            windowBinding = new WindowBinding
             {
-                node_id = node.nodeId,
-                title = node.title,
-                description = node.description ?? string.Empty,
-                status = node.status.ToString(),
-                assigned_role_id = role != null ? role.roleId : null,
+                windowId = $"window_{normalizedRoleId}",
+                titleHint = normalizedRoleId,
+                urlHint = string.Empty
             },
-            role = new ProgressRoleDto
-            {
-                role_id = role != null ? role.roleId : "role_unassigned",
-                name = role != null ? role.name : "Unassigned",
-            },
-            conversation_window = new ConversationWindowDto
-            {
-                window_id = "playwright_chat_window_01",
-                captured_at = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
-                messages = new List<ConversationMessageDto>(),
-            },
-            rules = new ProgressRulesDto
-            {
-                min_confidence_to_mark_progress = 0.65f,
-                min_confidence_to_mark_completion = 0.85f,
-                language = "zh-CN",
-            }
+            roleState = RoleState.Idle,
+            currentNodeId = null,
+            spawnedInWalkingScene = false,
+            lastUpdateAt = nowUnixSeconds
         };
 
-        string json = JsonConvert.SerializeObject(request);
+        if (state.roles == null)
+            state.roles = new List<Role>();
+        state.roles.Add(role);
+        return role;
+    }
+
+    private void BindExternalChatWindowForNode(string nodeId, string externalChatUrl, long nowUnixSeconds)
+    {
+        if (_state == null || string.IsNullOrWhiteSpace(nodeId) || string.IsNullOrWhiteSpace(externalChatUrl))
+            return;
+
+        string url = externalChatUrl.Trim();
+        var node = JourneyQueryService.GetNodeById(_state, nodeId);
+        if (node == null || string.IsNullOrWhiteSpace(node.assignedRoleId))
+            return;
+
+        var role = JourneyQueryService.GetRoleById(_state, node.assignedRoleId);
+        if (role == null)
+            return;
+
+        if (role.windowBinding == null)
+        {
+            role.windowBinding = new WindowBinding
+            {
+                windowId = string.IsNullOrWhiteSpace(role.currentNodeId) ? $"window_{role.roleId}" : role.currentNodeId,
+                titleHint = role.name,
+                urlHint = url,
+            };
+        }
+        else
+        {
+            role.windowBinding.urlHint = url;
+            if (string.IsNullOrWhiteSpace(role.windowBinding.windowId))
+                role.windowBinding.windowId = string.IsNullOrWhiteSpace(role.currentNodeId) ? $"window_{role.roleId}" : role.currentNodeId;
+            if (string.IsNullOrWhiteSpace(role.windowBinding.titleHint))
+                role.windowBinding.titleHint = role.name;
+        }
+
+        role.lastUpdateAt = nowUnixSeconds;
+    }
+
+    private IEnumerator StartPlaywrightSessionForNode(string nodeId, string externalChatUrl = null)
+    {
+        string url = externalChatUrl;
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            var node = _state != null ? JourneyQueryService.GetNodeById(_state, nodeId) : null;
+            if (node != null && !string.IsNullOrWhiteSpace(node.assignedRoleId))
+            {
+                var role = JourneyQueryService.GetRoleById(_state, node.assignedRoleId);
+                url = role?.windowBinding?.urlHint;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(url))
+            yield break;
+
+        url = url.Trim();
+        if (!Uri.TryCreate(url, UriKind.Absolute, out _))
+        {
+            Debug.LogWarning($"[MapSceneController] Invalid external chat URL: {url}");
+            yield break;
+        }
+
+        string requestJson = JsonConvert.SerializeObject(new StartSessionPayload
+        {
+            url = url
+        });
+
         bool ok = false;
         string body = string.Empty;
-        yield return _httpClient.PostProgressEvaluationJob(json, (success, response) =>
+        yield return _httpClient.PostStartSession(requestJson, (success, response) =>
         {
             ok = success;
             body = response ?? string.Empty;
         });
 
         if (!ok)
-            Debug.LogWarning($"[MapSceneController] Progress-evaluation job create failed: {body}");
+        {
+            Debug.LogWarning($"[MapSceneController] start-session failed: {body}");
+            yield break;
+        }
+
+        Debug.Log($"[MapSceneController] start-session ok: {body}");
+    }
+
+    public void OpenBoundWindowForNode(string nodeId)
+    {
+        _state = JourneyManager.Instance.GetActiveJourney();
+        StartCoroutine(StartPlaywrightSessionForNode(nodeId));
+    }
+
+    public void OpenBoundWindowForRole(string roleId)
+    {
+        _state = JourneyManager.Instance.GetActiveJourney();
+        if (_state == null || string.IsNullOrWhiteSpace(roleId))
+            return;
+
+        var role = JourneyQueryService.GetRoleById(_state, roleId);
+        var url = role?.windowBinding?.urlHint;
+        if (!string.IsNullOrWhiteSpace(url))
+            StartCoroutine(StartPlaywrightSessionForNode(nodeId: null, externalChatUrl: url));
     }
 
     private IEnumerator RequestTaskDecomposition(
@@ -1150,6 +1339,12 @@ public class MapSceneController : MonoBehaviour
     }
 
     [Serializable]
+    private class StartSessionPayload
+    {
+        public string url;
+    }
+
+    [Serializable]
     private class DecomposedSubtask
     {
         public string title;
@@ -1170,56 +1365,4 @@ public class MapSceneController : MonoBehaviour
         public TaskDecompositionResultDto result;
     }
 
-    [Serializable]
-    private class ProgressNodeDto
-    {
-        public string node_id;
-        public string title;
-        public string description;
-        public string status;
-        public string assigned_role_id;
-    }
-
-    [Serializable]
-    private class ProgressRoleDto
-    {
-        public string role_id;
-        public string name;
-    }
-
-    [Serializable]
-    private class ConversationMessageDto
-    {
-        public string message_id;
-        public string speaker;
-        public string text;
-        public long timestamp;
-    }
-
-    [Serializable]
-    private class ConversationWindowDto
-    {
-        public string window_id;
-        public long captured_at;
-        public List<ConversationMessageDto> messages;
-    }
-
-    [Serializable]
-    private class ProgressRulesDto
-    {
-        public float min_confidence_to_mark_progress;
-        public float min_confidence_to_mark_completion;
-        public string language;
-    }
-
-    [Serializable]
-    private class ProgressEvaluationJobRequestDto
-    {
-        public string request_id;
-        public string journey_id;
-        public ProgressNodeDto node;
-        public ProgressRoleDto role;
-        public ConversationWindowDto conversation_window;
-        public ProgressRulesDto rules;
-    }
 }
