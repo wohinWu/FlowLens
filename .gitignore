@@ -7,6 +7,7 @@ desktop.ini
 
 .idea/
 .vscode/
+.vs/
 *.code-workspace
 *.suo
 *.user
@@ -47,6 +48,13 @@ logs/
 .env
 .env.*
 !.env.example
+Backend/local_config.py
+
+# FlowLens local runtime/session state
+/.flowlens/
+
+# Archived legacy Unity project (kept outside this repository)
+/Gamify_Human_AI/
 
 # Playwright runtime data
 Backend/playwright_profile/

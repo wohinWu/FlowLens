@@ -154,3 +154,99 @@ class JobStatusResponse(BaseModel):
     updated_at: int
     result: dict[str, Any] | None = None
     error: JobError | None = None
+
+
+# ============================================================
+# FlowLens 新增模型
+# ============================================================
+
+PointStatusStr = Literal[
+    "not_started",
+    "in_progress",
+    "candidate_complete",
+    "pending_verification",
+    "blocked",
+    "drifted",
+    "branched",
+    "verified_complete",
+    "ignored",
+]
+
+ReportTypeStr = Literal[
+    "candidate_complete",
+    "blocked",
+    "drifted",
+    "branched",
+    "pending_verification",
+]
+
+
+class GeneratePointsRequest(BaseModel):
+    """今日目标输入页 -> 生成候选观察点（内部复用任务拆分）。"""
+
+    workspace_id: str
+    title: str
+    goal: str
+    parent_node_id: str = "root"
+    target_count_min: int = 3
+    target_count_max: int = 3
+    language: str = "zh-CN"
+
+
+class ReportEvidence(BaseModel):
+    source_label: str = ""
+    quote: str = ""
+    rule: str = ""
+    confidence: float = 0.0
+
+
+class ObservationReportPayload(BaseModel):
+    report_id: str
+    workspace_id: str
+    node_id: str
+    report_type: ReportTypeStr = "candidate_complete"
+    title: str = ""
+    summary: str = ""
+    possible_status: PointStatusStr = "candidate_complete"
+    evidence: ReportEvidence = Field(default_factory=ReportEvidence)
+    suggested_actions: list[str] = Field(default_factory=list)
+    created_at: int = 0
+
+
+class FlowLensRegisterRequest(BaseModel):
+    """登记某观察点绑定的项目文件夹（agent_ai 路径）。"""
+
+    workspace_id: str
+    node_id: str
+    node_title: str = ""
+    node_description: str = ""
+    folder_path: str
+    poll_interval_sec: float = 3.0
+
+
+class FlowLensUnregisterRequest(BaseModel):
+    workspace_id: str
+    node_id: str
+
+
+class FlowLensSkillRequest(BaseModel):
+    """在目标项目文件夹生成 .flowlens/* 与 SKILL.md。"""
+
+    workspace_id: str
+    node_id: str
+    node_title: str = ""
+    node_description: str = ""
+    folder_path: str
+    register_watch: bool = True
+    poll_interval_sec: float = 3.0
+
+
+class ManualSightingRequest(BaseModel):
+    """手动粘贴摘要 -> 生成候选观鸟报告。"""
+
+    workspace_id: str
+    node_id: str
+    node_title: str
+    node_description: str = ""
+    summary_text: str
+    rules: ProgressRules = Field(default_factory=ProgressRules)

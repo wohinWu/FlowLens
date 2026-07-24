@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import json
-import os
 import urllib.error
 import urllib.request
 from typing import Any
+
+from llm_config import load_llm_config
 
 
 class AIHubMixTaskDecomposer:
@@ -15,8 +16,6 @@ class AIHubMixTaskDecomposer:
     ) -> None:
         self._api_base = api_base
         self._model = model
-        # 本地开发可直接填 key；为空时会读取环境变量 AIHUBMIX_API_KEY。
-        self._api_key_inline = "sk-2Gc2lOMNpMlsZ8sV9d2d05Ca211b451dBa3567D7A00256Dc"
 
     def generate(
         self,
@@ -24,9 +23,13 @@ class AIHubMixTaskDecomposer:
         min_count: int,
         max_count: int,
     ) -> list[dict[str, str]] | None:
-        api_key = self._api_key_inline.strip() or os.getenv("AIHUBMIX_API_KEY", "").strip()
-        if not api_key:
+        try:
+            config = load_llm_config()
+        except RuntimeError:
             return None
+        api_key = config.api_key
+        self._api_base = config.api_base
+        self._model = config.model
 
         strict_system_prompt = self._build_system_prompt(min_count=min_count, max_count=max_count)
         user_prompt = self._build_user_prompt(
