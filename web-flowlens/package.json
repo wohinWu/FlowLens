@@ -1,0 +1,43 @@
+{
+  "name": "web-flowlens",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "setup:server": "node scripts/run.mjs install",
+    "setup:desktop": "node scripts/build-desktop.mjs install",
+    "dev": "node scripts/run.mjs dev",
+    "dev:web": "vite --host 127.0.0.1",
+    "dev:server": "node scripts/run.mjs server",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
+    "test:server": "node scripts/run.mjs test",
+    "build": "npm run typecheck && vite build",
+    "verify": "npm run build && npm run test:server",
+    "package:desktop": "npm run build && node scripts/build-desktop.mjs build",
+    "preview": "vite preview",
+    "start": "node scripts/run.mjs start"
+  },
+  "dependencies": {
+    "@fontsource/iosevka": "^5.3.0",
+    "@fontsource/kelly-slab": "^5.3.0",
+    "@fontsource/londrina-sketch": "^5.3.0",
+    "@fontsource/londrina-solid": "^5.3.0",
+    "@tanstack/react-query": "^5.83.0",
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "7.18.2",
+    "zustand": "^5.0.6"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.4.1",
+    "typescript": "~5.7.2",
+    "vite": "^6.1.0"
+  }
+}

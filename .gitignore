@@ -90,3 +90,10 @@ sysinfo.txt
 ServerData/
 StreamingAssets/aa.meta
 StreamingAssets/aa/
+
+# Web FlowLens generated output
+/web-flowlens/node_modules/
+/web-flowlens/dist/
+/web-flowlens/.vite/
+/web-flowlens/.venv/
+/web-flowlens/release/

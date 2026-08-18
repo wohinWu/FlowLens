@@ -1,0 +1,548 @@
+/*
+ * FlowLens typography system
+ *
+ * One UI family, one display family, and one brand-only exception.
+ * The scale follows a restrained 12 / 14 / 16 / 20 / 24 / 32 / 40 rhythm.
+ */
+
+@font-face {
+  font-family: "Iosevka";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("@fontsource/iosevka/files/iosevka-latin-400-normal.woff2")
+    format("woff2");
+}
+
+@font-face {
+  font-family: "Iosevka";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url("@fontsource/iosevka/files/iosevka-latin-600-normal.woff2")
+    format("woff2");
+}
+
+@font-face {
+  font-family: "Kelly Slab";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("@fontsource/kelly-slab/files/kelly-slab-latin-400-normal.woff2")
+    format("woff2");
+}
+
+@font-face {
+  font-family: "Londrina Sketch";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("@fontsource/londrina-sketch/files/londrina-sketch-latin-400-normal.woff2")
+    format("woff2");
+}
+
+@font-face {
+  font-family: "Londrina Solid";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("@fontsource/londrina-solid/files/londrina-solid-latin-400-normal.woff2")
+    format("woff2");
+}
+
+body,
+button,
+input,
+textarea,
+select {
+  font-family: var(--font-sans);
+}
+
+code {
+  font-family: var(--font-sans);
+}
+
+body {
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+}
+
+p,
+li,
+blockquote,
+dd,
+dt {
+  line-height: var(--leading-body);
+}
+
+h1,
+h2,
+h3 {
+  line-height: var(--leading-heading);
+}
+
+.button {
+  font-size: var(--type-label);
+  font-weight: 600;
+  line-height: var(--leading-ui);
+  letter-spacing: 0;
+}
+
+.button-large {
+  font-size: var(--type-body);
+}
+
+.button-small,
+.text-action {
+  font-size: var(--type-caption);
+}
+
+.eyebrow,
+.mini-label,
+.page-label,
+.report-kind small {
+  margin-bottom: 8px;
+  font-family: var(--font-sans);
+  font-size: var(--type-caption);
+  font-weight: 600;
+  line-height: var(--leading-ui);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.mini-label {
+  margin-bottom: 4px;
+}
+
+.field-label {
+  font-size: var(--type-label);
+  font-weight: 600;
+  line-height: var(--leading-ui);
+  letter-spacing: 0;
+}
+
+.field input,
+.field textarea,
+.input-with-icon input {
+  font-size: var(--type-label);
+  line-height: var(--leading-body);
+}
+
+.field small,
+.privacy-note,
+.muted-copy {
+  font-size: var(--type-caption);
+  line-height: var(--leading-body);
+}
+
+.brand-copy strong {
+  font-size: var(--type-body-large);
+  line-height: var(--leading-tight);
+}
+
+.brand-copy small {
+  font-size: var(--type-caption);
+  line-height: var(--leading-ui);
+  letter-spacing: 0.04em;
+}
+
+.main-nav a,
+.connection-state {
+  font-size: var(--type-caption);
+  font-weight: 600;
+  line-height: var(--leading-ui);
+}
+
+.nav-badge,
+.status-badge {
+  font-size: var(--type-caption);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.page-heading h1,
+.telescope-heading h1 {
+  font-size: clamp(32px, 3vw, var(--type-display));
+  line-height: var(--leading-tight);
+}
+
+.page-heading > div > p:last-child,
+.map-footer-note,
+.report-pager > span,
+.journal-pager > div > span {
+  font-size: var(--type-label);
+  line-height: var(--leading-ui);
+}
+
+/* Welcome */
+
+.hero-copy h1 {
+  font-size: var(--type-hero);
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.hero-lead {
+  font-size: var(--type-body-large);
+  line-height: 1.55;
+}
+
+.hero-privacy,
+.hero-privacy code,
+.welcome-footer {
+  font-size: var(--type-caption);
+  line-height: var(--leading-ui);
+}
+
+.agent-signal-list strong,
+.hero-card-report strong {
+  font-size: var(--type-label);
+  line-height: var(--leading-ui);
+}
+
+.agent-signal-list small,
+.hero-card-report small {
+  font-size: var(--type-caption);
+  line-height: var(--leading-ui);
+}
+
+.agent-monogram {
+  font-size: var(--type-caption);
+  font-weight: 600;
+}
+
+/* New Observation */
+
+.new-copy h1 {
+  font-size: clamp(40px, 5vw, 56px);
+  line-height: var(--leading-tight);
+}
+
+.new-copy > p:not(.eyebrow) {
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+}
+
+.quiet-steps li > span,
+.quiet-steps strong {
+  font-size: var(--type-label);
+  line-height: var(--leading-ui);
+}
+
+.quiet-steps small,
+.goal-note {
+  font-size: var(--type-caption);
+  line-height: var(--leading-body);
+}
+
+.goal-card-top h2 {
+  font-size: var(--type-title-small);
+  line-height: var(--leading-heading);
+}
+
+/* Workflow Map */
+
+.map-progress > span,
+.map-hint,
+.map-footer-note {
+  font-size: var(--type-caption);
+}
+
+.map-progress strong {
+  font-size: var(--type-body);
+}
+
+.hex-node-inner > strong {
+  font-size: var(--type-caption);
+  line-height: var(--leading-ui);
+}
+
+.hex-node .status-badge {
+  font-size: 11px;
+}
+
+.map-controls > span,
+.live-indicator {
+  font-size: var(--type-caption);
+}
+
+.side-card-header h2,
+.current-point-title {
+  font-size: var(--type-body-large);
+  line-height: var(--leading-heading);
+}
+
+.report-callout strong,
+.summary-metrics strong,
+.agent-overview-list strong {
+  font-size: var(--type-label);
+  line-height: var(--leading-ui);
+}
+
+.report-callout small,
+.summary-metrics span,
+.agent-overview-list small,
+.current-point-card > p {
+  font-size: var(--type-caption);
+  line-height: var(--leading-body);
+}
+
+/* Detail, binding, and manual progress */
+
+.detail-header h2,
+.modal-header h2 {
+  font-size: var(--type-title-small);
+  line-height: var(--leading-heading);
+}
+
+.detail-title-field input {
+  font-size: var(--type-title-small);
+  line-height: var(--leading-heading);
+}
+
+.suggested-banner,
+.quiet-info,
+.detail-status-row,
+.thread-summary,
+.telescope-entry small,
+.modal-header p:not(.eyebrow),
+.agent-option small,
+.protocol-card code,
+.privacy-note,
+.manual-link-card small,
+.segmented-wrap button,
+.form-error {
+  font-size: var(--type-caption);
+  line-height: var(--leading-body);
+}
+
+.suggested-banner strong,
+.quiet-info strong,
+.section-heading strong,
+.telescope-entry strong,
+.agent-option strong,
+.protocol-card strong,
+.manual-link-card strong {
+  font-size: var(--type-label);
+  line-height: var(--leading-ui);
+}
+
+/* Sighting Report */
+
+.report-counter span,
+.report-time,
+.report-node-row,
+.report-current-status,
+.evidence-heading small,
+.evidence-meta,
+.report-bird-note > span {
+  font-size: var(--type-caption);
+  line-height: var(--leading-ui);
+}
+
+.report-counter strong {
+  font-size: var(--type-title-small);
+  line-height: var(--leading-tight);
+}
+
+.report-kind strong,
+.evidence-heading > span,
+.evidence-heading strong {
+  font-size: var(--type-label);
+  line-height: var(--leading-ui);
+}
+
+.report-card > h2 {
+  font-size: var(--type-title);
+  line-height: var(--leading-heading);
+  letter-spacing: -0.01em;
+}
+
+.report-hint,
+.evidence-card blockquote,
+.confirm-decision-panel strong {
+  font-size: var(--type-label);
+  line-height: var(--leading-body);
+}
+
+.report-content-block p {
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
+}
+
+.confirm-decision-panel small,
+.view-node-link,
+.report-pager > span {
+  font-size: var(--type-caption);
+  line-height: var(--leading-body);
+}
+
+.empty-state h2 {
+  font-size: var(--type-title-small);
+}
+
+.empty-state p {
+  font-size: var(--type-label);
+  line-height: var(--leading-body);
+}
+
+/* Telescope */
+
+.paused-badge,
+.telescope-agent-row small,
+.peripheral-signals small {
+  font-size: var(--type-caption);
+  line-height: var(--leading-ui);
+}
+
+.bird-state-copy h2,
+.telescope-panel h2 {
+  font-size: var(--type-title-small);
+  line-height: var(--leading-heading);
+}
+
+.bird-state-copy p,
+.telescope-panel > p,
+.peripheral-signals strong {
+  font-size: var(--type-label);
+  line-height: var(--leading-body);
+}
+
+.telescope-signal-card > span {
+  font-size: var(--type-caption);
+  line-height: var(--leading-ui);
+}
+
+.telescope-signal-card strong {
+  font-size: var(--type-body-large);
+  line-height: var(--leading-tight);
+}
+
+/* Nest Journal */
+
+.journal-count,
+.book-page-number,
+.archived-report-note {
+  font-size: var(--type-caption);
+  line-height: var(--leading-ui);
+}
+
+.book-page h2 {
+  font-size: clamp(28px, 3vw, var(--type-display));
+  line-height: var(--leading-heading);
+  letter-spacing: -0.01em;
+}
+
+.book-goal {
+  font-family: var(--font-sans);
+  font-size: var(--type-label);
+  line-height: var(--leading-body);
+}
+
+.book-progress strong {
+  font-size: var(--type-title);
+  line-height: var(--leading-tight);
+}
+
+.book-progress span,
+.book-meta dt,
+.book-meta dd,
+.journal-list small,
+.achievement-strip small {
+  font-size: var(--type-caption);
+  line-height: var(--leading-ui);
+}
+
+.book-right-page h3 {
+  font-size: var(--type-body-large);
+  line-height: var(--leading-heading);
+}
+
+.journal-list strong,
+.achievement-strip strong {
+  font-size: var(--type-label);
+  line-height: var(--leading-ui);
+}
+
+/* Agent-mediated Journey preview */
+
+.folder-picker-button strong,
+.preview-section-heading strong,
+.focus-preview-copy input,
+.agent-choice-row > span {
+  font-size: var(--type-label);
+  line-height: var(--leading-ui);
+}
+
+.folder-picker-button small,
+.folder-divider,
+.privacy-scope-card,
+.workspace-protocol-card,
+.privacy-scope-card strong,
+.workspace-preview-header p,
+.bound-folder-row code,
+.preview-section-heading small,
+.focus-index,
+.focus-preview-copy textarea,
+.agent-choice-row button,
+.workspace-protocol-card code,
+.workspace-protocol-card small {
+  font-size: var(--type-caption);
+  line-height: var(--leading-body);
+}
+
+.focus-index {
+  font-family: var(--font-sans);
+  font-weight: 600;
+}
+
+.workspace-preview-header h2 {
+  font-size: var(--type-title-small);
+  line-height: var(--leading-heading);
+}
+
+/* Feedback */
+
+.toast strong {
+  font-size: var(--type-label);
+  line-height: var(--leading-ui);
+}
+
+.toast p {
+  font-size: var(--type-caption);
+  line-height: var(--leading-body);
+}
+
+@media (max-width: 1180px) {
+  .connection-state {
+    font-size: 0;
+  }
+}
+
+@media (max-width: 980px) {
+  .main-nav a {
+    font-size: 0;
+  }
+
+  .nav-badge {
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 680px) {
+  :root {
+    --type-body-large: 18px;
+    --type-title-small: 22px;
+    --type-title: 28px;
+    --type-display: 34px;
+    --type-hero: clamp(48px, 14vw, 68px);
+  }
+
+  .hero-lead {
+    font-size: var(--type-body);
+  }
+
+  .topbar-actions .button {
+    font-size: 0;
+  }
+}
