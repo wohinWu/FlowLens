@@ -1,21 +1,21 @@
 # FlowLens（栖点）
 
 > A game-inspired, local-first interface for observing human–AI collaboration without turning every AI action into another notification.  
-> 一个以游戏化隐喻呈现人机协作进展的本地优先原型：减少频繁切换注意力，只在真正值得介入时提醒用户。
+> 一个以游戏化隐喻呈现人-AI协作进展的界面原型：减少频繁切换注意力，只在真正值得介入时提醒用户。
 
 <p align="center">
-  <img src="./docs/images/flowlens-welcome.png" alt="FlowLens welcome screen / FlowLens 欢迎界面" width="760" />
+  <img src="./docs/images/flowlens-welcome.png" alt="FlowLens welcome screen / FlowLens 欢迎界面" width="300" />
 </p>
 
 ## Core idea / 核心思想
 
 FlowLens treats ongoing AI work as something to **observe**, rather than a queue that the user must constantly supervise. A cognitive map records what the user cares about; independent work threads represent real conversations with AI agents. Structured progress is collected quietly, while blockers, decisions, direction changes, branches, and meaningful milestones become visible observation clues.
 
-FlowLens 将持续进行的 AI 工作视为需要**观察**的过程，而不是要求用户时刻监督的任务队列。观察地图记录用户关心的事项，工作线程对应真实的 AI 对话；普通进展在后台安静更新，只有阻塞、待决策、方向变化、新分支和重要阶段成果才形成观察线索。
+FlowLens 将持续进行的人与AI协作工作流视为需要**观察**的过程，而不是要求用户时刻监督的任务队列。观察地图结构化记录用户关心的事项，工作线程对应真实的 AI 对话单位；当AI执行的任务取得进展，FlowLens将自动提示出现观察线索，重要进展线索经过用户审阅后，FlowLens。
 
 The user always keeps control: observation points can be edited, reassigned, handled manually, completed, or ignored. The telescope, birds, and nest journal turn system state into a calm visual metaphor instead of a conventional monitoring dashboard.
 
-用户始终保留决定权：观察点可以修改、重新分配、手动记录、完成或停止观察。望远镜、鸟影和巢记将系统状态转化为安静的视觉隐喻，而不是传统监控面板。
+用户始终保留决定权：观察点可以修改、重新分配、手动记录、完成或停止观察。望远镜、鸟影和巢记将系统状态转化为低打扰的视觉提示。
 
 ## What it does / 核心功能
 
@@ -28,7 +28,7 @@ The user always keeps control: observation points can be edited, reassigned, han
 - Exchange local structured progress through the `.flowlens` protocol without storing agent API keys.  
   通过本地 `.flowlens` 协议交换结构化进展，不保存 AI Agent API Key。
 - Surface only changes that may deserve human attention, then record important outcomes in the nest journal.  
-  只呈现可能需要人类注意的变化，并将重要处理结果记录到巢记。
+  只呈现可能需要用户注意的变化，并将重要处理结果记录到巢记。
 
 <p align="center">
   <img src="./docs/images/flowlens-workflow.png" alt="FlowLens interaction workflow / FlowLens 交互流程" width="1000" />
