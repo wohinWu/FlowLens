@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="400" viewBox="-250 -200 500 400">
+<polygon fill="#523C33" points="-17 79 -8 112 -34 123 -9 121 7 126 0 118 -8 80"/>
+<polygon fill="#523C33" points="27 78 39 109 13 117 42 116 56 120 47 111 35 78"/>
+<polygon fill="#DC5424" points="48 29 165 105.76 154 111.76 178 134.76 60 89"/>
+<polygon fill="#F89E46" points="72 57 174 131.76 81 78"/>
+<polygon fill="#DD6438" points="-68 -60 -18 -68 46 -25 84 40 52 86 7 99 -43 90 -72 53 -81 -2"/>
+<polygon fill="#0F2735" opacity="0.21" points="-72 53 -13 76 52 59 54 85 6 99 -42 90"/>
+<polygon fill="#FFF2B7" opacity="0.32" points="-81 -2 -55 -13 -47 47 -72 53"/>
+<polygon fill="#395678" points="-86 -43 -99 -76 -81 -114 -40 -132 6 -115 39 -76 75 -61 43 -55 78 -31 12 -38 -43 -19"/>
+<polygon fill="#FFFFFF" opacity="0.22" points="-99 -76 -80 -115 -39 -132 7 -115 -47 -105"/>
+<polygon fill="#FFFFFF" opacity="0.34" points="-77 -115 -42 -132 -12 -121 -48 -120"/>
+<polygon fill="#162E37" opacity="0.25" points="-17 -103 22 -87 70 -62 15 -70 -24 -48"/>
+<polygon fill="#EFE9CF" points="-92 -94 -52 -109 -28 -99 -61 -97"/>
+<polygon fill="#FFF5D7" points="-89 -49 -63 -38 -29 -40 -55 -12 -81 -10"/>
+<polygon fill="#253B55" points="-13 -26 25 -46 72 -18 114 37 127 78 51 61 4 39 -20 7"/>
+<polygon fill="#627FA4" points="-13 -26 27 -48 68 -24 96 12 36 -9"/>
+<polygon fill="#FFFFFF" opacity="0.22" points="-13 -26 38 -11 67 27 114 59 35 35 -20 7"/>
+<polygon fill="#112437" opacity="0.28" points="8 23 42 27 129 80 55 62"/>
+<polygon fill="#627FA4" points="18 17 48 21 93 48 39 28"/>
+<polygon fill="#627FA4" points="63 3 84 9 111 39"/>
+<polygon fill="#FFFFFF" opacity="0.38" points="18 -35 34 -29 27 -22 12 -26"/>
+<polygon fill="#FFFFFF" opacity="0.44" points="42 -21 52 -18 55 -11 45 -12"/>
+<polygon fill="#233241" points="-130 -55 -96 -83 -73 -66 -96 -53"/>
+<polygon fill="#516676" points="-130 -55 -96 -83 -83 -71"/>
+<polygon fill="#A17542" points="-130 -55 -94 -56 -84 -61"/>
+<ellipse fill="#F4CC70" cx="-63" cy="-82" rx="13" ry="13"/>
+<ellipse fill="#152736" cx="-63" cy="-82" rx="11.5" ry="11.5"/>
+<ellipse fill="#FFFCEC" cx="-66" cy="-86" rx="4" ry="4"/>
+</svg>
