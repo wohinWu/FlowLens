@@ -1,0 +1,17 @@
+---
+// 第三级：当前文档的章节目录（右侧吸附；窄屏收起为「本页目录」浮层）。
+import type { TocNode } from '../../lib/spec';
+interface Props { items: TocNode[]; layout?: 'nested' | 'flat' }
+const { items, layout } = Astro.props;
+---
+<nav class="doc-toc" id="doc-toc" aria-label="本页目录" data-layout={layout}>
+  <div class="doc-toc-title">本页目录</div>
+  <ol>
+    {items.map((i) => (
+      <li>
+        <a href={i.href}>{i.num && <span class="toc-num">{i.num}</span>}<span>{i.label}</span></a>
+        {i.children && i.children.length > 0 && <ol>{i.children.map((c) => <li><a href={c.href}>{c.num && <span class="toc-num">{c.num}</span>}<span>{c.label}</span></a></li>)}</ol>}
+      </li>
+    ))}
+  </ol>
+</nav>

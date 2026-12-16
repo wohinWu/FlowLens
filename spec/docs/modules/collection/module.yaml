@@ -1,0 +1,14 @@
+name: 收藏与成就
+code: CL
+order: 4
+summary: "用真实工作积累鸟类收藏。项目各自保存工作记录，用户在同一个自然世界里探索和获得成就。"
+eyebrow: CL · FlowLens
+audience: 产品、设计、开发与验收
+sources:
+  - title: 2026-12-16 产品讨论与模块确认
+    note: "用户可以自主选择栖息地，在条件范围内随机发现鸟类。收藏和成就用于自我激励，后续可持续扩充内容。"
+  - title: Godot 原型 48f8c17
+    note: "godot-perch/fieldbook.gd 中的 discovery 和 achieved 提供试作规则，main.gd 中的 habitat、atlas 和 collect 展示结果。"
+  - title: FlowLens 早期 Figma 原型
+    url: https://www.figma.com/design/Tk2xbwWa1H0aQ704NaKr1N/FlowLens?node-id=1-525
+materials: []

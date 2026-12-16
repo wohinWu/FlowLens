@@ -1,0 +1,30 @@
+---
+// 原型索引：自动扫描各文档正文中的 <Prototype src> 与 <iframe src>，并列出 public/ 下未被引用的 HTML 原型。
+import { readdirSync, statSync } from 'node:fs';
+import path from 'node:path';
+import Page from '../layouts/Page.astro';
+import { prototypeIndex } from '../lib/spec';
+import { brand } from '../lib/site';
+const items = await prototypeIndex();
+const pub = path.join(process.cwd(), 'public');
+const files: string[] = [];
+(function walk(dir: string) {
+  for (const n of readdirSync(dir)) {
+    const f = path.join(dir, n);
+    if (statSync(f).isDirectory()) walk(f);
+    else if (n.endsWith('.html')) files.push('/' + path.relative(pub, f).split(path.sep).join('/'));
+  }
+})(pub);
+const referenced = new Set(items.map((i) => i.src.split(/[?#]/)[0]));
+const orphans = files.filter((f) => !referenced.has(f)).sort();
+---
+<Page title={brand.title('原型索引')} eyebrow={brand.eyebrow('全局区域')} heading="HTML <em>原型索引</em>" sub="所有可独立访问的 HTML 交互原型，以及引用它们的需求页面。由正文自动汇总，无需手工维护。" active="prototypes" crumbs={[{ label: 'Product Spec', href: '/' }, { label: '原型索引' }]}>
+  <section class="doc-section"><h2 id="list">原型入口</h2>
+    <div class="table-wrap"><table class="index-table"><thead><tr><th>原型地址</th><th>名称</th><th>引用位置</th></tr></thead><tbody>
+      {items.map((i) => <tr><td><a href={i.src} target="_blank" rel="noopener"><code>{i.src}</code></a></td><td>{[...i.titles].join('；')}</td><td>{i.usedIn.map((u, k) => <>{k > 0 && <br />}<a href={`${u.doc.url}#${u.anchor}`}>{u.doc.module.data.name}{u.doc.kind === 'feature' && ` / ${u.doc.title}`} · {u.label}</a></>)}</td></tr>)}
+    </tbody></table></div>
+  </section>
+  <section class="doc-section"><h2 id="orphans">未被需求文档引用的 HTML</h2>
+    {orphans.length ? <ul class="plain-list">{orphans.map((o) => <li><a href={o} target="_blank" rel="noopener"><code>{o}</code></a></li>)}</ul> : <p>无。public/ 下的 HTML 原型均已在需求文档中引用。</p>}
+  </section>
+</Page>

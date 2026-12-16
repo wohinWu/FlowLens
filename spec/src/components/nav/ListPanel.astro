@@ -1,0 +1,11 @@
+---
+// 全局资源的第二级列表（公共规范、公共业务规则）
+interface Props { title: string; sub: string; items: { href: string; label: string; key: string; meta?: string }[]; current?: string; empty?: string }
+const { title, sub, items, current, empty = '暂无内容' } = Astro.props;
+---
+<nav class="panel" id="module-panel" aria-label={title}>
+  <div class="panel-head"><div class="panel-title">{title}</div><div class="panel-sub">{sub}</div></div>
+  {items.length ? (
+    <ul class="nav-tree">{items.map((i) => <li><a class="nav-item nav-doc" href={i.href} aria-current={i.key === current ? 'page' : undefined}><span class="nav-text">{i.label}</span>{i.meta && <small class="nav-meta">{i.meta}</small>}</a></li>)}</ul>
+  ) : <p class="panel-empty"><span class="pending-tag">暂无</span><span>{empty}</span></p>}
+</nav>

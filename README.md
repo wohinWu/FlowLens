@@ -1,5 +1,7 @@
 # FlowLens（栖点）
 
+当前迭代使用 [Godot 桌面原型](godot-perch/README.md)。产品方向、需求编号和验收场景统一维护在 [FlowLens 需求库](spec/README.md)。下文保留 Web 和 Unity 两版的历史说明。
+
 > A game-inspired, local-first interface for observing human–AI collaboration without turning every AI action into another notification.  
 > 一个以游戏化隐喻呈现人-AI协作进展的界面原型：减少频繁切换注意力，只在真正值得介入时提醒用户。
 

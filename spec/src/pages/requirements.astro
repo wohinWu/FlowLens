@@ -1,0 +1,90 @@
+---
+// 需求 ID 索引：汇总各文档 requirements.yaml 中登记的需求 ID 与验收用例 ID，可按 ID、标题搜索并跳转到需求正文。
+import Page from '../layouts/Page.astro';
+import { loadSpec, fmtDate, type TocNode } from '../lib/spec';
+import { IMPLEMENTATION_TARGETS, requirementDocs } from '../lib/requirements';
+import { brand, targetName } from '../lib/site';
+
+const { docs } = await loadSpec();
+const reqDocs = requirementDocs();
+const groups = [...docs.values()]
+  .filter((d) => reqDocs.has(d.key))
+  .map((d) => ({ doc: d, r: reqDocs.get(d.key)! }));
+const total = groups.reduce((n, g) => n + g.r.reqs.length, 0);
+const totalAc = groups.reduce((n, g) => n + g.r.acs.length, 0);
+const toc: TocNode[] = groups.map((g) => ({ href: `#${g.r.docId}`, label: `${g.r.docId} ${g.doc.title}` }));
+const SHORT_KIND: Record<string, string> = { page: '页面', function: '功能点', rule: '共用规则' };
+const byNum = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id, 'en', { numeric: true });
+---
+<Page
+  title={brand.title('需求 ID 索引')}
+  eyebrow={brand.eyebrow('全局区域')}
+  heading="需求 <em>ID 索引</em>"
+  sub={`全站登记的需求 ID 与验收用例 ID（共 ${total} 条需求、${totalAc} 条验收用例），由各文档的 requirements.yaml 自动生成。点击标题跳转到需求正文；给开发 Agent 派任务时直接使用需求 ID。`}
+  active="requirements"
+  crumbs={[{ label: 'Product Spec', href: '/' }, { label: '需求 ID 索引' }]}
+  toc={toc}
+>
+  <div class="req-search" slot="hero">
+    <div class="req-controls">
+      <input type="search" id="req-filter" placeholder="搜索需求 ID、验收用例 ID 或标题，如 EX-MAIN-001、列表" aria-label="搜索需求" autocomplete="off" />
+    </div>
+    <p class="req-search-hint">用法见 <a href="/standards/requirement-metadata">需求 ID 与元数据规范</a> 和 <a href="/standards/agent-guide">Agent 使用规范</a>。命令行：<code>pnpm spec show &lt;需求ID&gt;</code></p>
+  </div>
+
+  {groups.map(({ doc, r }) => (
+    <section class="doc-section req-group">
+      <h2 id={r.docId}><code class="doc-id">{r.docId}</code> <a href={doc.url}>{doc.module.data.name}{doc.kind === 'feature' && ` / ${doc.title}`}</a></h2>
+      <p class="req-group-meta">{[doc.version ?? '未编号', fmtDate(doc.updated) && `更新 ${fmtDate(doc.updated)}`].filter(Boolean).join(' · ')} · 需求 {r.reqs.length} 条 · 验收用例 {r.acs.length} 条</p>
+      <div class="table-wrap"><table class="index-table req-table"><thead><tr><th>需求 ID</th><th>类型</th><th>标题</th>{IMPLEMENTATION_TARGETS.map((target: string) => <th title={target}>{targetName(target)}实现状态</th>)}<th>原型</th><th>验收用例</th></tr></thead><tbody>
+        {[...r.reqs].sort(byNum).map((q) => (
+          <tr id={q.id} data-search={`${q.id} ${q.title} ${q.kindLabel}`}>
+            <td><code class="req-id">{q.id}</code><button type="button" class="req-copy" data-copy={q.id} aria-label={`复制需求 ID ${q.id}`}>复制</button></td>
+            <td>{SHORT_KIND[q.kind] ?? q.kindLabel}{q.parent && <><br /><small>属于 <a href={`#${q.parent}`}>{q.parent}</a></small></>}</td>
+            <td><a href={q.href}>{q.title}</a></td>
+            {q.targets.map((target) => (
+              <td><span class={`req-chip impl-${target.impl}`}>{target.implLabel}</span></td>
+            ))}
+            <td>{q.prototypes.length ? q.prototypes.map((p, i) => <>{i > 0 && <br />}<a href={p.url} target="_blank" rel="noopener" title={p.scope}><code>{p.url}</code></a></>) : '—'}</td>
+            <td>{q.acceptance.length || (q.kind === 'page' && r.acs.length === 0 ? <span class="pending-tag">缺少</span> : '—')}</td>
+          </tr>
+        ))}
+      </tbody></table></div>
+      {r.acs.length > 0 ? (
+        <details class="req-ac">
+          <summary>验收用例 {r.acs.length} 条</summary>
+          <div class="table-wrap"><table class="index-table"><thead><tr><th>验收用例 ID</th><th>维度</th><th>场景</th><th>覆盖需求</th><th>待确认</th></tr></thead><tbody>
+            {[...r.acs].sort(byNum).map((a) => (
+              <tr id={a.id} data-search={`${a.id} ${a.scenario} ${a.covers.join(' ')}`}>
+                <td><a class="req-id" href={`${doc.url}${r.acceptanceAnchor ? `#${r.acceptanceAnchor}` : ''}`} title="在需求正文的验收场景表中查看">{a.id}</a></td>
+                <td>{a.dimension}</td>
+                <td>{a.scenario}{a.retired && <span class="pending-tag">已停用</span>}</td>
+                <td>{a.covers.map((c, i) => <>{i > 0 && '、'}<a href={`#${c}`}>{c}</a></>)}</td>
+                <td>{a.openQuestions.join('、') || ''}</td>
+              </tr>
+            ))}
+          </tbody></table></div>
+        </details>
+      ) : <p class="pending"><span class="pending-tag">待补充</span><span>本文档尚无验收场景，开发前需先补充验收标准。</span></p>}
+    </section>
+  ))}
+
+  <script is:inline src="/spec-req.js"></script>
+  <script is:inline>
+    (() => {
+      const input = document.getElementById('req-filter');
+      const rows = [...document.querySelectorAll('[data-search]')];
+      const apply = () => {
+        const q = input.value.trim().toLowerCase();
+        for (const tr of rows) tr.hidden = !!q && !tr.dataset.search.toLowerCase().includes(q);
+        for (const d of document.querySelectorAll('.req-ac')) if (q && d.querySelector('tr[data-search]:not([hidden])')) d.open = true;
+        for (const s of document.querySelectorAll('.req-group')) s.hidden = !!q && !s.querySelector('tr[data-search]:not([hidden])');
+      };
+      input.addEventListener('input', apply);
+      // 打开 #验收用例ID 时展开所在列表
+      const t = decodeURIComponent(location.hash.slice(1));
+      const row = t && document.getElementById(t);
+      if (row) { const d = row.closest('details'); if (d) d.open = true; row.classList.add('req-target'); row.scrollIntoView(); }
+    })();
+  </script>
+</Page>

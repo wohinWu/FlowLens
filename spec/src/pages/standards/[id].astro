@@ -1,0 +1,17 @@
+---
+import { getCollection, render } from 'astro:content';
+import Page from '../../layouts/Page.astro';
+import { mdxComponents } from '../../components/mdx';
+import { brand } from '../../lib/site';
+export async function getStaticPaths() {
+  return (await getCollection('standards')).map((s) => ({ params: { id: s.id }, props: { s } }));
+}
+const { s } = Astro.props;
+const { Content, headings } = await render(s);
+const empty = !s.body?.trim();
+const toc = headings.filter((h) => h.depth === 3).map((h) => ({ href: `#${h.slug}`, label: h.text }));
+---
+<Page title={brand.title(s.data.title)} eyebrow={brand.eyebrow('公共规范')} heading={s.data.title} sub={s.data.summary} active="standards" current={s.id} crumbs={[{ label: 'Product Spec', href: '/' }, { label: '公共规范', href: '/standards' }, { label: s.data.title }]} toc={toc}>
+  {s.data.status && <p class="hero-note" slot="hero">状态：{s.data.status}</p>}
+  <section class="doc-section">{empty ? <p class="pending"><span class="pending-tag">待补充</span></p> : <Content components={mdxComponents} />}</section>
+</Page>

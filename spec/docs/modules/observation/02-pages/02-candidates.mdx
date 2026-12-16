@@ -1,0 +1,27 @@
+---
+title: 候选进展
+order: 2
+anchor: page-candidates
+---
+
+<PageContract goal="有空时处理一次值得记住的进展。" path="候选列表 → 选择条目 → 拍摄或略过" />
+
+<LogicSummary business="重读同一事件不生成新发现。" interaction="展示来源和内容，允许暂时离开。" />
+
+#### 功能点 1｜查看及处理候选
+
+对照来源和工作摘要选择取景，或明确略过。只关闭窗口的候选仍保留。重新读取同一事件时，已处理的事件不再出现。
+
+<img src="/assets/observation/queue.png" alt="Agent 演示事件已进入候选列表，尚未形成工作节点。" style="max-width:100%;height:auto" />
+
+*Agent 演示事件已进入候选列表，尚未形成工作节点。*
+
+<Rule id="record" />
+
+#### 功能点 2｜补记未被发现的工作
+
+用户可以主动发起拍摄并填写进展。没有 Git、没有 Agent 线索或暂时读不到项目时，已有手记仍可查阅。工作来源异常时应说明观察受限，不能暗示目标已完成。
+
+原型入口见 <Ref to="journal#section-source" />。异常状态截图待补。
+
+<Rule id="scope" />

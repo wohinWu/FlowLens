@@ -1,0 +1,14 @@
+name: 观察来源
+code: OB
+order: 3
+summary: "首次关联工作项目后自动留意进展，让人回来时知道发生了什么，也能自己记下一次尝试。"
+eyebrow: OB · FlowLens
+audience: 产品、设计、开发与验收
+sources:
+  - title: 2026-12-16 产品讨论与模块确认
+    note: "由系统提出候选，用户轻量确认。没有被自动识别的进展也能由人主动记录。"
+  - title: Godot 原型 48f8c17
+    note: "godot-perch/fieldbook.gd 的 observe、apply 读取并去重，main.gd 的 _process、link、queue_page 负责轮询和候选界面。"
+  - title: FlowLens 早期 Figma 原型
+    url: https://www.figma.com/design/Tk2xbwWa1H0aQ704NaKr1N/FlowLens?node-id=1-385
+materials: []

@@ -1,0 +1,18 @@
+---
+// 全局区域与总览页的通用版式：封面 + 若干 doc-section。
+import Shell from './Shell.astro';
+import type { Crumb, TocNode } from '../lib/spec';
+import { brand, config } from '../lib/site';
+interface Props { title: string; eyebrow: string; heading: string; sub?: string; active?: string; current?: string; crumbs?: Crumb[]; toc?: TocNode[] }
+const { title, eyebrow, heading, sub, active, current, crumbs, toc } = Astro.props;
+---
+<Shell title={title} active={active} current={current} crumbs={crumbs} toc={toc}>
+  <header class="hero" id="top">
+    <div class="eyebrow"><span class="eyebrow-dot"></span>{eyebrow}</div>
+    <h1 set:html={heading} />
+    {sub && <p class="hero-sub">{sub}</p>}
+    <slot name="hero" />
+  </header>
+  <slot />
+  <footer class="footer">{brand.name} · {config.project.subtitle}</footer>
+</Shell>

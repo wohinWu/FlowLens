@@ -1,0 +1,76 @@
+doc_id: OB-MAIN
+module_id: observation
+context:
+  - file: 01-overview.mdx
+    heading: 模块定位
+    title: 模块定位
+  - file: 01-overview.mdx
+    heading: 信息架构
+    title: 信息架构
+requirements:
+  - requirement_id: OB-MAIN-001
+    title: 关联项目
+    kind: page
+    source: {"file":"02-pages/01-link.mdx"}
+  - requirement_id: OB-MAIN-002
+    kind: function
+    title: 选择并记住项目
+    parent: OB-MAIN-001
+    source: {"file":"02-pages/01-link.mdx","anchor":"功能点-1选择并记住项目"}
+    rules: ["scope"]
+  - requirement_id: OB-MAIN-003
+    kind: function
+    title: 辨认进展来源
+    parent: OB-MAIN-001
+    source: {"file":"02-pages/01-link.mdx","anchor":"功能点-2辨认进展来源"}
+    rules: ["attention"]
+  - requirement_id: OB-MAIN-004
+    title: 候选进展
+    kind: page
+    source: {"file":"02-pages/02-candidates.mdx"}
+  - requirement_id: OB-MAIN-005
+    kind: function
+    title: 查看及处理候选
+    parent: OB-MAIN-004
+    source: {"file":"02-pages/02-candidates.mdx","anchor":"功能点-1查看及处理候选"}
+    rules: ["record"]
+    related_requirements:
+      - id: TL-MAIN-004
+        relation: related
+        note: 从候选进入取景
+  - requirement_id: OB-MAIN-006
+    kind: function
+    title: 补记未被发现的工作
+    parent: OB-MAIN-004
+    source: {"file":"02-pages/02-candidates.mdx","anchor":"功能点-2补记未被发现的工作"}
+    rules: ["scope"]
+acceptance_source: {"file":"03-limits.mdx","heading":"验收场景"}
+acceptance_cases:
+  - id: OB-MAIN-AC-001
+    scenario: 取消首次关联
+    covers: ["OB-MAIN-001","OB-MAIN-002"]
+    dimension: 交互
+  - id: OB-MAIN-AC-002
+    scenario: 重启并再次选同一目录
+    covers: ["OB-MAIN-001","OB-MAIN-002"]
+    dimension: 回归
+  - id: OB-MAIN-AC-003
+    scenario: 同一线程重复读取同一事件
+    covers: ["OB-MAIN-003","OB-MAIN-004","OB-MAIN-005"]
+    dimension: 业务逻辑
+  - id: OB-MAIN-AC-004
+    scenario: 不同线程各有同名事件编号
+    covers: ["OB-MAIN-003","OB-MAIN-005"]
+    dimension: 异常和极值
+  - id: OB-MAIN-AC-005
+    scenario: 略过后再次扫描
+    covers: ["OB-MAIN-004","OB-MAIN-005"]
+    dimension: 状态
+  - id: OB-MAIN-AC-006
+    scenario: 未连接 Agent 时主动记录
+    covers: ["OB-MAIN-004","OB-MAIN-006"]
+    dimension: 功能
+  - id: OB-MAIN-AC-007
+    scenario: 进展文件暂时无法解析
+    covers: ["OB-MAIN-003","OB-MAIN-006"]
+    dimension: 异常和极值

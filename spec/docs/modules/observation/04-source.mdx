@@ -1,0 +1,7 @@
+### 现状与评审依据
+
+godot-perch/fieldbook.gd 的 observe、apply 读取并去重，main.gd 的 _process、link、queue_page 负责轮询和候选界面。
+
+当前通过 Git 提交标题及 Agent 主动写入的 attention_events 收集线索。轮询约 15 秒，Git 读取最近 100 条第一父提交，找不到上次位置时只取最新条。以上均为 48f8c17 的实现细节。当前没有独立模型理解整段对话，也没有向外部 AI 发送决策的能力。文件示例见 godot-perch/README.md。
+
+配图来自 2026-12-16 的 Windows Godot 试运行，使用演示数据。截图记录当时的实现，不能代替验收。

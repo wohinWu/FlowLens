@@ -1,0 +1,6 @@
+---
+// 页面功能目标（与原 PRD 的 .page-contract 一致）。表格等补充内容写在组件内部。
+interface Props { goal: string; path?: string }
+const { goal, path } = Astro.props;
+---
+<div class="page-contract"><p> <strong>目标：</strong><span>{goal}</span></p>{path && <p> <strong>角色与使用路径：</strong><span>{path}</span></p>}<slot /></div>

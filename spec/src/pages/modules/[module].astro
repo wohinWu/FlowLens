@@ -1,0 +1,13 @@
+---
+// 模块主文档：/modules/<模块 id>。一个 docs/modules/<id>/module.yaml 对应一页，无需改代码。
+import DocView from '../../components/DocView.astro';
+import { loadSpec, getDoc, featuresOf } from '../../lib/spec';
+
+export async function getStaticPaths() {
+  const { modules } = await loadSpec();
+  return modules.map((m) => ({ params: { module: m.id } }));
+}
+const doc = await getDoc(Astro.params.module!);
+const features = await featuresOf(doc.module.id);
+---
+<DocView doc={doc} features={features} />

@@ -1,0 +1,24 @@
+# 需求元数据：Agent 通过需求 ID 定位本文档的入口。规范见 docs/standards/requirement-metadata.md。
+# 只登记 ID、定位、状态和关联关系；正文写在 01–04 文件里，版本取 changelog.yaml，更新时间取 Git。
+doc_id: MOD-DOC                      # <模块代码>-<文档代码>，文档代码 2–8 位大写字母，经产品确认后不再修改
+module_id: module-id
+
+context: []                          # 开发本文档任何需求前都要读的章节：- { file, anchor, title }
+
+requirements: []
+  # 每个 02-pages 页面一条 kind: page；页面内核心功能用 kind: function + parent；文档级共用规则用 kind: rule
+  # - requirement_id: MOD-DOC-001
+  #   title: 页面名称                 # 与页面 frontmatter 的 title 一致
+  #   kind: page
+  #   source: { file: 02-pages/01-page.mdx }
+  #   targets:                       # 按 spec.config.yaml 的实现目标分别登记；省略时显示 unknown
+  #     app: { implementation_status: not_started }
+  #   related_requirements: []       # - { id, relation: depends_on / extends / related / conflicts, note }
+  #   prototypes: []                 # - { url: /prototypes/<模块id>/x.html, relation: primary / reference, scope: 使用范围 }
+  #   rules: []                      # docs/rules 下的规则 id
+  #   open_questions: []             # 03「待确认事项」编号，如 Q1
+
+acceptance_source: { file: 03-limits.mdx, heading: 验收场景 }
+acceptance_cases: []
+  # - { id: MOD-DOC-AC-001, scenario: 与验收表第一列完全一致, covers: [MOD-DOC-001], dimension: 功能 }
+  #   dimension：功能 / 业务逻辑 / 权限 / 状态 / 异常和极值 / UI / 交互 / 回归

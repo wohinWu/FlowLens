@@ -1,0 +1,11 @@
+---
+import { getCollection } from 'astro:content';
+import Page from '../../layouts/Page.astro';
+import { brand } from '../../lib/site';
+const items = (await getCollection('standards')).sort((a, b) => a.data.order - b.data.order);
+---
+<Page title={brand.title('公共规范')} eyebrow={brand.eyebrow('全局区域')} heading="公共<em>规范</em>" sub="跨模块共用的 UX/UI 规范、需求文档编写规范与 Agent 协作规范，不属于具体产品模块。" active="standards" crumbs={[{ label: 'Product Spec', href: '/' }, { label: '公共规范' }]}>
+  <section class="doc-section"><h2 id="list">规范列表</h2>
+    <ul class="plain-list">{items.map((s) => <li><a href={`/standards/${s.id}`}>{s.data.title}</a><small>{[s.data.status, s.data.summary].filter(Boolean).join(' · ')}</small></li>)}</ul>
+  </section>
+</Page>

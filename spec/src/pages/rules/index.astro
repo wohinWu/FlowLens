@@ -1,0 +1,19 @@
+---
+import { getCollection } from 'astro:content';
+import Page from '../../layouts/Page.astro';
+import { loadSpec, ruleUsages } from '../../lib/spec';
+import { brand } from '../../lib/site';
+const rules = await getCollection('rules');
+const { modules } = await loadSpec();
+const rows = await Promise.all(rules.map(async (r) => ({ r, used: await ruleUsages(r.id) })));
+const moduleName = (id?: string) => modules.find((m) => m.id === id)?.data.name ?? '跨模块';
+---
+<Page title={brand.title('公共业务规则')} eyebrow={brand.eyebrow('全局区域')} heading="公共<em>业务规则</em>" sub="被多个页面或模块共同引用的业务规则，只在这里维护一份；页面中用 <Rule id> 引用。" active="rules" crumbs={[{ label: 'Product Spec', href: '/' }, { label: '公共业务规则' }]}>
+  <section class="doc-section"><h2 id="list">规则列表</h2>
+    {rows.length ? (
+      <div class="table-wrap"><table class="index-table"><thead><tr><th>规则</th><th>归属</th><th>说明</th><th>被引用</th></tr></thead><tbody>
+        {rows.map(({ r, used }) => <tr><td><a href={`/rules/${r.id}`}>{r.data.title}</a></td><td>{moduleName(r.data.owner)}</td><td>{r.data.summary}</td><td>{used.length} 处</td></tr>)}
+      </tbody></table></div>
+    ) : <p class="pending"><span class="pending-tag">暂无</span><span>尚未登记公共业务规则。新增方法见「公共规范 › 需求文档编写规范」。</span></p>}
+  </section>
+</Page>

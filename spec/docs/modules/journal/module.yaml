@@ -1,0 +1,12 @@
+name: 巢记
+code: NJ
+order: 1
+summary: 功能待定义。仅保留原型现状与反馈。
+eyebrow: NJ · 暂留空
+sections: [source]
+sources:
+  - title: 2026-12-16 产品反馈
+    note: 巢记的用途尚未明确，本轮留空。
+  - title: 原型参考 · Figma
+    url: https://www.figma.com/design/Tk2xbwWa1H0aQ704NaKr1N/FlowLens?node-id=1-208
+materials: []

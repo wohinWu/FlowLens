@@ -1,0 +1,111 @@
+/* 多模块站点新增样式。沿用 prd.css 的变量与字号，保持轻量：少边框、少色块。 */
+
+/* 待补充 */
+.pending{color:var(--muted)!important;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.pending-tag{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.04em;color:#9a6a45;background:#f8efe7;border-radius:99px;padding:1px 9px;white-space:nowrap}
+.hero-note.ownership{display:flex;gap:10px;align-items:baseline}
+
+/* 模块主文档顶部：功能专题与已有资料 */
+.module-brief{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px 28px;margin:22px 4px 8px}
+.module-brief>div{min-width:0}
+.plain-list{list-style:none;padding:0;margin:8px 0 0}
+.plain-list li{padding:9px 0;border-bottom:1px solid #eceee9;font-size:13.5px;display:flex;flex-direction:column;gap:2px}
+.plain-list li:last-child{border-bottom:0}
+.plain-list a{color:#2f5c42;text-decoration:none;font-weight:600}
+.plain-list a:hover{text-decoration:underline}
+.plain-list small{color:var(--faint);font-size:11.5px}
+
+/* 正文补充：h5、公共规则引用、跨文档引用 */
+.doc-section h5{font-size:13px;color:#46584a;margin:18px 0 8px;letter-spacing:.02em}
+.rule-ref{display:block;background:#f5f7f3;border-radius:10px;padding:12px 16px;margin:14px 0 18px}
+.rule-ref a{margin-left:10px;font-weight:650}
+.rule-ref p{margin:4px 0 0!important;font-size:13px}
+.doc-ref{font-weight:600}
+.changelog-table td:nth-child(2){white-space:nowrap}
+.plantuml-block figcaption{padding:12px 18px 0;font-size:12px;color:#707b70}
+
+/* 产品总览 */
+.overview-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:0 34px}
+.module-row{display:grid;grid-template-columns:34px minmax(0,1fr);gap:0 6px;padding:18px 0;border-bottom:1px solid #eceee9;text-decoration:none}
+.module-row .num{font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--accent);padding-top:5px}
+.module-row h3{margin:0!important;font-size:17px!important;border:0!important;padding:0!important}
+.module-row h3 a{text-decoration:none;color:var(--ink)}
+.module-row h3 a:hover{color:#2f5c42}
+.module-row p{margin:4px 0 0!important;font-size:13px}
+.module-row ul{list-style:none;padding:0!important;margin:8px 0 0!important}
+.module-row li{margin:3px 0!important;padding:0!important;font-size:12.5px}
+.module-row li a{text-decoration:none}
+.module-row li small{color:var(--faint);margin-left:6px}
+.status-dot{display:inline-block;font-size:10.5px;font-weight:700;border-radius:99px;padding:1px 9px;margin-left:8px;vertical-align:2px}
+.status-dot.filled{color:var(--green);background:var(--green-bg)}
+.status-dot.empty{color:#9a6a45;background:#f8efe7}
+.update-list{list-style:none;padding:0!important;margin:0!important}
+.update-list li{display:grid;grid-template-columns:92px 150px minmax(0,1fr);gap:14px;padding:11px 0!important;margin:0!important;border-bottom:1px solid #eef0ec;font-size:13px}
+.update-list li:last-child{border-bottom:0}
+.update-list time{color:var(--faint);font-variant-numeric:tabular-nums}
+.update-list .where a{text-decoration:none;font-weight:600}
+.update-list .where small{display:block;color:var(--faint)}
+.update-list .what{color:#414941}
+.update-list .what b{color:var(--accent);font-weight:700;margin-right:6px}
+.global-links{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:4px}
+.global-links a{text-decoration:none;font-weight:600}
+.global-links small{display:block;color:var(--faint);font-weight:400;font-size:11.5px}
+.index-table td:first-child{white-space:nowrap}
+
+@media(max-width:740px){
+  .update-list li{grid-template-columns:1fr;gap:2px}
+  .module-brief{margin:12px 0 4px}
+}
+.doc-section .plain-list,.module-brief .plain-list{padding-left:0}
+.doc-section .plain-list li{padding-left:0;margin:0}
+
+/* 文档标题区：所属模块 / 需求版本 / 最近更新 */
+.doc-facts{display:flex;flex-wrap:wrap;gap:10px 36px;margin:26px 0 0;padding:0}
+.doc-facts>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.doc-facts dt{font-size:10.5px;letter-spacing:.08em;color:var(--faint);font-weight:650}
+.doc-facts dd{margin:0;font-size:13.5px;color:#2f3a31;font-weight:620}
+.doc-facts a{color:#2f5c42;text-decoration:none}
+.doc-facts a:hover{text-decoration:underline;text-underline-offset:3px}
+.doc-facts-sub{font-weight:500;color:#5f6a61}
+.doc-facts+.hero-meta{margin-top:16px}
+.source-text{color:#3e463f}
+
+/* 需求 ID（requirements.yaml）：页面 / 功能点 / 规则标题下的标记、验收表 ID 列、需求 ID 索引 */
+.req-badges{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:-6px 0 14px!important;font-size:11.5px;line-height:1.5;color:var(--muted)!important}
+.req-badges-inline{margin:-4px 0 10px!important}
+.doc-section a.req-id,.req-id{font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;font-size:11.5px;font-weight:650;letter-spacing:.01em;color:#2f5c42;background:#edf3ee;border:1px solid #d7e5da;border-radius:6px;padding:1px 7px;text-decoration:none;white-space:nowrap}
+.doc-section a.req-id:hover{background:#e2ede5;border-color:#bfd6c6}
+.req-copy{font-size:10.5px;line-height:1.4;color:#7a857c;background:none;border:1px solid var(--line);border-radius:5px;padding:0 6px;cursor:pointer}
+.req-copy:hover{color:#2f5c42;border-color:#bfd6c6}
+.req-chip{display:inline-block;font-size:10.5px;font-weight:700;border-radius:99px;padding:1px 9px;white-space:nowrap;background:#f0f1ee;color:#677069}
+.req-chip.impl-not_started{background:#eef2f6;color:#475569}
+.req-chip.impl-in_progress{background:#e6f0ff;color:#245eaa}
+.req-chip.impl-implemented{background:#fff2d6;color:#885b08}
+.req-chip.impl-accepted{background:#e5f4e9;color:#287344}
+.req-chip.impl-unknown{background:#f1edf7;color:#70518d}
+.req-meta{color:#7a837b}
+.doc-id{font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;font-size:.92em;color:#2f5c42}
+.doc-section td.ac-id-cell,.doc-section th.ac-id-cell{min-width:0;width:1%;white-space:nowrap;font-weight:500}
+.doc-section td.ac-id-cell+td{font-weight:600;color:#38463b}
+.req-search{margin-top:24px}
+.req-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px}
+.req-controls label{font-size:13.5px;color:var(--muted)}
+.req-controls select{padding:9px 10px;border:1px solid #dfe4dc;border-radius:10px;background:#fafbf9;font:inherit;font-size:13.5px;color:var(--ink)}
+.req-search input{width:100%;max-width:560px;padding:10px 14px;border:1px solid #dfe4dc;border-radius:10px;background:#fafbf9;font-size:13.5px;color:var(--ink);outline:none}
+.req-search input:focus{border-color:#a9c6b2;background:#fff}
+.req-search-hint{font-size:12px;color:var(--muted);margin:10px 0 0}
+.req-search-hint code{font-size:11.5px;background:#f2f4f0;padding:1px 5px;border-radius:4px;color:#75513c}
+.req-group h2 a{color:inherit;text-decoration:none}
+.req-group h2 a:hover{text-decoration:underline;text-underline-offset:4px}
+.req-group-meta{font-size:12px;color:var(--muted)!important;margin:-14px 0 6px!important}
+.req-table td{white-space:normal}
+.req-table td:first-child{white-space:nowrap}
+.req-table td:first-child .req-copy{margin-left:6px}
+.req-table small{color:var(--faint);font-weight:500}
+.req-ac summary{cursor:pointer;font-size:12.5px;color:#55705a;padding:4px 0;user-select:none}
+.req-ac summary:hover{color:#2f5c42}
+tr.req-target td{background:#fbf5e9!important}
+.req-table th,.req-table td:nth-child(2),.req-table td:nth-child(4),.req-table td:nth-child(5),.req-table td:nth-child(6){white-space:nowrap}
+.req-table td:nth-child(3){min-width:160px}
+.req-table td:nth-child(5) code{font-size:11px}
+.req-table th,.req-table td{padding:11px 11px}

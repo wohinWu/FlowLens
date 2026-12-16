@@ -1,0 +1,79 @@
+---
+// 产品总览（首页）：产品定位、模块入口、最近更新、待补充模块、公共区域。内容由 docs/ 与 spec.config.yaml 自动生成。
+import { getEntry } from 'astro:content';
+import Page from '../layouts/Page.astro';
+import { loadSpec, moduleStatus, recentUpdates, fmtDate, moduleUrl, liveBody } from '../lib/spec';
+import { brand, config, escHtml } from '../lib/site';
+
+const site = { description: config.project.description, positioning: config.project.positioning, legacyHome: config.home.legacyHome, usage: config.home.usage as { title: string; url: string }[] };
+
+const { modules, docs } = await loadSpec();
+const rows = await Promise.all(modules.map(async (m, i) => ({ m, i, ...(await moduleStatus(m.id)) })));
+const updates = await recentUpdates(8);
+const pending = rows.filter((r) => !r.filled);
+// 可选：站点首页原本是某份文档时（spec.config.yaml 的 home.legacyHome），旧的 /#锚点 跳转到该文档对应位置
+const legacy = site.legacyHome ? docs.get(site.legacyHome) : undefined;
+const legacyIds = legacy
+  ? [...new Set([legacy.overview, legacy.limits, legacy.source, ...legacy.pages].flatMap((e) => [...liveBody(e?.body).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]))
+      .concat(legacy.pages.map((p) => p.anchor), ['top', 'section-overview', 'section-pages', 'section-limits', 'section-source']))]
+  : [];
+---
+<Page title={brand.title('产品需求库')} eyebrow={brand.eyebrow('PRODUCT SPEC')} heading={`${escHtml(brand.name)} 产品<em>需求库</em>`} sub={site.description} active="home" crumbs={[{ label: 'Product Spec' }]}>
+  <script is:inline slot="hero" define:vars={{ legacyIds, legacyUrl: legacy?.url }}>
+    if (legacyUrl && location.hash && legacyIds.includes(decodeURIComponent(location.hash.slice(1)))) location.replace(legacyUrl + location.hash);
+  </script>
+  <div class="hero-meta" slot="hero"><span>{modules.length} 个一级产品模块</span><span>{docs.size - modules.length} 个功能专题</span><span>最近更新 {fmtDate(updates[0]?.date)}</span></div>
+
+  {site.usage.length > 0 && <section class="doc-section"><h2 id="spec-guide">Spec 使用说明</h2>
+    <div class="global-links">
+      {site.usage.map((item) => <a href={item.url}>{item.title}</a>)}
+    </div>
+    <a class="back-top" href="/standards/spec-guide" style="display:inline-flex!important">全部使用场景与 Prompt →</a>
+  </section>}
+
+  <section class="doc-section"><h2 id="positioning">产品定位</h2>
+    {site.positioning ? <p set:html={site.positioning} /> : <p class="pending"><span class="pending-tag">待补充</span><span>尚未提供经确认的产品定位表述（spec.config.yaml 的 project.positioning）。</span></p>}
+  </section>
+
+  <section class="doc-section"><h2 id="modules">产品模块</h2>
+    <div class="overview-grid">
+      {rows.map(({ m, i, main, feats, filled }) => (
+        <div class="module-row">
+          <span class="num">{String(i + 1).padStart(2, '0')}</span>
+          <div>
+            <h3><a href={moduleUrl(m.id)}>{m.data.name}</a><span class:list={['status-dot', filled ? 'filled' : 'empty']}>{filled ? '有需求文档' : '待补充'}</span></h3>
+            <p>{m.data.summary || <span style="color:var(--faint)">模块定位待补充</span>}</p>
+            <ul>
+              <li><a href={moduleUrl(m.id)}>模块主文档</a><small>{main.hasContent ? [main.version, fmtDate(main.updated)].filter(Boolean).join(' · ') : '待补充'}</small></li>
+              {feats.map((f) => <li><a href={f.url}>{f.title}</a><small>{[f.version].filter(Boolean).join(' · ')}{f.feature?.data.ownership && f.feature.data.ownership.status !== '已确认' && ` · 归属${f.feature.data.ownership.status}`}</small></li>)}
+              {m.data.materials.length > 0 && <li><small style="margin:0">已有资料 {m.data.materials.length} 份（尚未迁入）</small></li>}
+            </ul>
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="doc-section"><h2 id="recent">最近更新</h2>
+    <ul class="update-list">{updates.map((u) => (
+      <li><time>{fmtDate(u.date)}</time>
+        <span class="where">{u.doc ? <a href={u.doc.url}>{u.doc.module.data.name}{u.doc.kind === 'feature' && ` / ${u.doc.title}`}</a> : <a href="/changelog#site">站点</a>}{u.commit && <small><code>{u.commit}</code></small>}</span>
+        <span class="what">{u.version && <b>{u.version}</b>}{u.note}</span></li>
+    ))}</ul>
+    <a class="back-top" href="/changelog" style="display:inline-flex!important">查看全部版本记录 →</a>
+  </section>
+
+  <section class="doc-section"><h2 id="pending">待补充的模块</h2>
+    {pending.length ? <ul class="plain-list">{pending.map(({ m }) => <li><a href={moduleUrl(m.id)}>{m.data.name}</a><small>{m.data.materials.length ? `已有资料：${m.data.materials.map((x) => x.title).join('；')}` : '暂无需求资料'}</small></li>)}</ul> : <p>所有模块均已有需求文档。</p>}
+    {rows.some((r) => r.filled && !r.main.hasContent) && <p class="template-note">另：{rows.filter((r) => r.filled && !r.main.hasContent).map((r) => r.m.data.name).join('、')}模块已有功能专题，但模块主文档（模块定位、整体结构等）仍待补充。</p>}
+  </section>
+
+  <section class="doc-section"><h2 id="global">公共区域</h2>
+    <div class="global-links">
+      <a href="/standards">公共规范<small>UX/UI 规范、需求文档编写规范</small></a>
+      <a href="/rules">公共业务规则<small>跨页面、跨模块共用的规则</small></a>
+      <a href="/prototypes">原型索引<small>全部 HTML 交互原型</small></a>
+      <a href="/changelog">版本记录<small>各模块需求版本与站点变更</small></a>
+    </div>
+  </section>
+</Page>

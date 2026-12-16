@@ -1,0 +1,21 @@
+---
+import { getCollection, render } from 'astro:content';
+import Page from '../../layouts/Page.astro';
+import { mdxComponents } from '../../components/mdx';
+import { loadSpec, ruleUsages, fmtDate } from '../../lib/spec';
+import { brand } from '../../lib/site';
+export async function getStaticPaths() {
+  return (await getCollection('rules')).map((r) => ({ params: { id: r.id }, props: { r } }));
+}
+const { r } = Astro.props;
+const { Content } = await render(r);
+const used = await ruleUsages(r.id);
+const owner = (await loadSpec()).modules.find((m) => m.id === r.data.owner);
+---
+<Page title={brand.title(r.data.title)} eyebrow={brand.eyebrow('公共业务规则')} heading={r.data.title} sub={r.data.summary} active="rules" current={r.id} crumbs={[{ label: 'Product Spec', href: '/' }, { label: '公共业务规则', href: '/rules' }, { label: r.data.title }]}>
+  <div class="hero-meta" slot="hero"><span>归属：{owner?.data.name ?? '跨模块'}</span>{r.data.updated && <span>更新于 {fmtDate(r.data.updated)}</span>}</div>
+  <section class="doc-section"><h2 id="rule">规则内容</h2><Content components={mdxComponents} /></section>
+  <section class="doc-section"><h2 id="usages">被引用位置</h2>
+    {used.length ? <ul class="plain-list">{used.map((u) => <li><a href={`${u.doc.url}#${u.anchor}`}>{u.doc.module.data.name}{u.doc.kind === 'feature' && ` / ${u.doc.title}`}</a><small>{u.label}</small></li>)}</ul> : <p class="pending"><span class="pending-tag">暂无引用</span></p>}
+  </section>
+</Page>

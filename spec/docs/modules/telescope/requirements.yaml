@@ -1,0 +1,62 @@
+doc_id: TL-MAIN
+module_id: telescope
+context:
+  - file: 01-overview.mdx
+    heading: 模块定位
+    title: 模块定位
+  - file: 01-overview.mdx
+    heading: 信息架构
+    title: 信息架构
+requirements:
+  - requirement_id: TL-MAIN-001
+    title: 桌面陪伴
+    kind: page
+    source: {"file":"02-pages/01-perch.mdx"}
+  - requirement_id: TL-MAIN-002
+    kind: function
+    title: 辨认新发现
+    parent: TL-MAIN-001
+    source: {"file":"02-pages/01-perch.mdx","anchor":"功能点-1辨认新发现"}
+    rules: ["attention"]
+  - requirement_id: TL-MAIN-003
+    kind: function
+    title: 移动与展开镜头
+    parent: TL-MAIN-001
+    source: {"file":"02-pages/01-perch.mdx","anchor":"功能点-2移动与展开镜头"}
+  - requirement_id: TL-MAIN-004
+    title: 取景与拍摄
+    kind: page
+    source: {"file":"02-pages/02-camera.mdx"}
+  - requirement_id: TL-MAIN-005
+    kind: function
+    title: 取景并调焦
+    parent: TL-MAIN-004
+    source: {"file":"02-pages/02-camera.mdx","anchor":"功能点-1取景并调焦"}
+  - requirement_id: TL-MAIN-006
+    kind: function
+    title: 拍摄与重拍
+    parent: TL-MAIN-004
+    source: {"file":"02-pages/02-camera.mdx","anchor":"功能点-2拍摄与重拍"}
+    rules: ["record"]
+acceptance_source: {"file":"03-limits.mdx","heading":"验收场景"}
+acceptance_cases:
+  - id: TL-MAIN-AC-001
+    scenario: 普通工作期间不操作镜头
+    covers: ["TL-MAIN-001","TL-MAIN-002"]
+    dimension: 交互
+  - id: TL-MAIN-AC-002
+    scenario: 移动后单击
+    covers: ["TL-MAIN-001","TL-MAIN-003"]
+    dimension: 交互
+  - id: TL-MAIN-AC-003
+    scenario: 错位与失焦分别尝试拍摄
+    covers: ["TL-MAIN-004","TL-MAIN-005"]
+    dimension: 状态
+  - id: TL-MAIN-AC-004
+    scenario: 合焦后拍摄并重拍
+    covers: ["TL-MAIN-004","TL-MAIN-005","TL-MAIN-006"]
+    dimension: 功能
+  - id: TL-MAIN-AC-005
+    scenario: 暂时离开取景界面
+    covers: ["TL-MAIN-003","TL-MAIN-006"]
+    dimension: 回归

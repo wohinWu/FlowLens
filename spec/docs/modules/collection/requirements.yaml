@@ -1,0 +1,71 @@
+doc_id: CL-MAIN
+module_id: collection
+context:
+  - file: 01-overview.mdx
+    heading: 模块定位
+    title: 模块定位
+  - file: 01-overview.mdx
+    heading: 信息架构
+    title: 信息架构
+requirements:
+  - requirement_id: CL-MAIN-001
+    title: 选择生境与发现鸟类
+    kind: page
+    source: {"file":"02-pages/01-habitat.mdx"}
+  - requirement_id: CL-MAIN-002
+    kind: function
+    title: 选择探索地点
+    parent: CL-MAIN-001
+    source: {"file":"02-pages/01-habitat.mdx","anchor":"功能点-1选择探索地点"}
+    rules: ["scope"]
+  - requirement_id: CL-MAIN-003
+    kind: function
+    title: 在条件范围内发现鸟类
+    parent: CL-MAIN-001
+    source: {"file":"02-pages/01-habitat.mdx","anchor":"功能点-2在条件范围内发现鸟类"}
+    related_requirements:
+      - id: TL-MAIN-006
+        relation: related
+        note: 重拍不刷新本次发现
+  - requirement_id: CL-MAIN-004
+    title: 个人图鉴与成就
+    kind: page
+    source: {"file":"02-pages/02-atlas.mdx"}
+  - requirement_id: CL-MAIN-005
+    kind: function
+    title: 区分首次与重复收录
+    parent: CL-MAIN-004
+    source: {"file":"02-pages/02-atlas.mdx","anchor":"功能点-1区分首次与重复收录"}
+    rules: ["scope","record"]
+  - requirement_id: CL-MAIN-006
+    kind: function
+    title: 沿工作进展获得成就
+    parent: CL-MAIN-004
+    source: {"file":"02-pages/02-atlas.mdx","anchor":"功能点-2沿工作进展获得成就"}
+    rules: ["record","attention"]
+acceptance_source: {"file":"03-limits.mdx","heading":"验收场景"}
+acceptance_cases:
+  - id: CL-MAIN-AC-001
+    scenario: 切换生境后开始新发现
+    covers: ["CL-MAIN-001","CL-MAIN-002","CL-MAIN-003"]
+    dimension: 功能
+  - id: CL-MAIN-AC-002
+    scenario: 有一只待拍的鸟时切换生境
+    covers: ["CL-MAIN-002","CL-MAIN-003"]
+    dimension: 回归
+  - id: CL-MAIN-AC-003
+    scenario: 当前生境已收集齐全
+    covers: ["CL-MAIN-003"]
+    dimension: 异常和极值
+  - id: CL-MAIN-AC-004
+    scenario: 首次收录后切换项目
+    covers: ["CL-MAIN-004","CL-MAIN-005","CL-MAIN-006"]
+    dimension: 业务逻辑
+  - id: CL-MAIN-AC-005
+    scenario: 同种鸟再次入册
+    covers: ["CL-MAIN-004","CL-MAIN-005"]
+    dimension: 功能
+  - id: CL-MAIN-AC-006
+    scenario: 重拍、确认、再打开
+    covers: ["CL-MAIN-004","CL-MAIN-006"]
+    dimension: 状态

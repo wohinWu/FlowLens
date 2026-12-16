@@ -1,0 +1,28 @@
+---
+// 第二级：当前模块的需求目录。模块介绍与需求文档分开；目录由 feature.yaml 的 group 自动生成。
+import TreeList from './TreeList.astro';
+import { getDoc, moduleTree, moduleUrl, treeCount } from '../../lib/spec';
+interface Props { moduleId: string; current?: string }
+const { moduleId, current } = Astro.props;
+const main = await getDoc(moduleId);
+const tree = await moduleTree(moduleId);
+const total = tree.reduce((s, n) => s + treeCount(n), 0);
+const materials = main.module.data.materials;
+---
+<nav class="panel" id="module-panel" aria-label={`${main.module.data.name}需求目录`}>
+  <div class="panel-head">
+    <div class="panel-title">{main.module.data.name}</div>
+    <div class="panel-sub">模块需求目录 · {total ? `${total} 份需求文档` : main.hasContent ? '模块主文档' : '暂无需求文档'}</div>
+  </div>
+  <a class="nav-item nav-intro" href={moduleUrl(moduleId)} aria-current={current === moduleId ? 'page' : undefined}>
+    <span class="nav-text">模块介绍</span>{!main.hasContent && <small class="nav-meta pending-text">待补充</small>}
+  </a>
+  <div class="panel-label">需求文档</div>
+  {tree.length ? <TreeList nodes={tree} current={current} /> : main.hasContent ? <p class="panel-empty"><span>暂无独立的功能专题，需求见「模块介绍」</span></p> : <p class="panel-empty"><span class="pending-tag">待补充</span><span>该模块暂无需求文档</span></p>}
+  {materials.length > 0 && (
+    <>
+      <div class="panel-label">已有资料 · 尚未迁入</div>
+      <ul class="panel-materials">{materials.map((m) => <li title={m.location}>{m.title}</li>)}</ul>
+    </>
+  )}
+</nav>

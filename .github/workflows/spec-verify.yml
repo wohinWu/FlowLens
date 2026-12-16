@@ -1,0 +1,38 @@
+name: FlowLens Spec verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  SPEC_DIR: spec
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.SPEC_DIR }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # 需要目标分支的历史，用于检查 PR 是否删除了已提交的需求 ID
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: ${{ env.SPEC_DIR }}/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: ${{ env.SPEC_DIR }}/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: PR 不得删除目标分支上已登记的需求 ID
+        if: github.event_name == 'pull_request'
+        run: node scripts/spec.mjs lint --base "origin/${{ github.base_ref }}"
+      - run: pnpm verify
+      - name: Check embedded Agent instructions
+        run: |
+          pnpm agents install --root ..
+          git -C .. diff --exit-code -- AGENTS.md CLAUDE.md .agents/skills .claude/skills
+          test -z "$(git -C .. ls-files --others --exclude-standard -- .agents/skills .claude/skills)"

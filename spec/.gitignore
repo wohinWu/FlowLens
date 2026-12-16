@@ -1,0 +1,23 @@
+# 依赖
+node_modules/
+
+# 构建产物（由 pnpm build 从 public/ 生成）
+dist/
+.astro/
+
+# 日志与本地环境
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.env
+.env.*
+!.env.example
+
+# 系统 / 编辑器
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Vercel 本地链接信息
+.vercel/

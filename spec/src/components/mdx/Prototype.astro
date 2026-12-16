@@ -1,0 +1,12 @@
+---
+// 嵌入 HTML 原型（与原 PRD 的 .page-figure 一致）。一个功能点可放多个。
+// src：站点内绝对路径，如 /prototypes/project/xxx.html 或已有的 /create-task.html
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+interface Props { src: string; title: string; label?: string; height?: number; id?: string; forms?: boolean }
+const { src, title, label = title, height = 720, id, forms = true } = Astro.props;
+const file = src.split(/[?#]/)[0];
+if (!src.startsWith('/') || !existsSync(path.join(process.cwd(), 'public', file)))
+  throw new Error(`<Prototype src="${src}">：public${file} 不存在（src 需以 / 开头，文件放在 public/ 下）`);
+---
+<figure class="page-figure" id={id}><h4>{title}</h4><iframe title={label} loading="lazy" sandbox={forms ? 'allow-scripts allow-forms' : 'allow-scripts'} style={`display:block;width:100%;height:${height}px;border:1px solid #e2e7df;border-radius:12px;background:#f5f6f8`} src={src}></iframe><figcaption><slot />{' '}<a href={src} target="_blank" rel="noopener" style="display:inline-block;margin-left:8px">打开可点击原型 ↗</a></figcaption></figure>

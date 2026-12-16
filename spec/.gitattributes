@@ -1,0 +1,10 @@
+# 统一使用 LF 换行：需求工具会对比工作区与 Git 历史中的文本
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary

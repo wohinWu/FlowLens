@@ -1,0 +1,12 @@
+# 一级产品模块配置：docs/modules/<模块 id>/module.yaml（模块 id 用英文小写短横线，如 user-center）
+# 新增文件即自动出现在导航与首页，无需改代码。
+name: 模块名称
+code: MOD          # 需求 ID 模块代码：2–6 位大写字母，全站唯一，创建后不可修改
+order: 9            # 导航顺序
+summary: ""         # 一句话模块定位；未确认前留空（页面显示「待补充」）
+# eyebrow: 项目名 · 产品需求文档   # 封面眉标，默认取 spec.config.yaml 的项目名
+# audience: 面向产品、设计与研发
+# sources:          # 04 需求来源
+#   - title: 来源名称
+#     url: https://…
+materials: []       # 已存在但尚未迁入本站的资料：- { title, location, note }

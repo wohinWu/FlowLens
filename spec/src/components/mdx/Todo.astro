@@ -1,0 +1,6 @@
+---
+// 待补充标记：内容尚未确认时使用，不要用推测内容填充。
+interface Props { note?: string }
+const { note } = Astro.props;
+---
+<p class="pending"><span class="pending-tag">待补充</span>{note && <span>{note}</span>}</p>

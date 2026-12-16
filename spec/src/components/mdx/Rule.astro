@@ -1,0 +1,9 @@
+---
+// 引用公共业务规则（docs/rules/<id>.md）。规则正文只维护一份，这里只显示摘要与链接。
+import { getEntry } from 'astro:content';
+interface Props { id: string }
+const { id } = Astro.props;
+const rule = await getEntry('rules', id);
+if (!rule) throw new Error(`<Rule id="${id}">：docs/rules/${id}.md 不存在`);
+---
+<aside class="rule-ref"><span class="summary-tag">公共规则</span><a href={`/rules/${id}`}>{rule.data.title}</a>{rule.data.summary && <p>{rule.data.summary}</p>}</aside>

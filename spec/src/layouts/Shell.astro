@@ -1,0 +1,69 @@
+---
+// 全站外壳：一级产品模块栏（可收起）| 二级需求目录 | 正文（顶部面包屑）+ 右侧本页目录；右下角固定「回到顶部」。
+// 导航全部由 docs/ 配置生成：模块来自 module.yaml，二级目录来自 feature.yaml 的 group。
+import '../styles/prd.css';
+import '../styles/spec.css';
+import '../styles/nav.css';
+import Rail from '../components/nav/Rail.astro';
+import ListPanel from '../components/nav/ListPanel.astro';
+import DocToc from '../components/nav/DocToc.astro';
+import { getCollection } from 'astro:content';
+import { type Crumb, type TocNode } from '../lib/spec';
+import { config } from '../lib/site';
+
+interface Props {
+  title: string;
+  active?: string; // 一级导航当前项：'home' | 模块 id | standards / rules / prototypes / changelog
+  current?: string; // 二级导航当前项：文档 key 或全局条目 id
+  crumbs?: Crumb[];
+  toc?: TocNode[];
+  tocLayout?: 'nested' | 'flat';
+}
+const { title, active, current, crumbs = [{ label: 'Product Spec', href: '/' }], toc = [], tocLayout } = Astro.props;
+
+let listPanel: { title: string; sub: string; items: { href: string; label: string; key: string; meta?: string }[]; empty?: string } | undefined;
+if (active === 'standards') {
+  const items = (await getCollection('standards')).sort((a, b) => a.data.order - b.data.order);
+  listPanel = { title: '公共规范', sub: `全局资源 · ${items.length} 份`, items: items.map((s) => ({ href: `/standards/${s.id}`, label: s.data.title, key: s.id, meta: s.data.status === '待补充' ? '待补充' : undefined })) };
+} else if (active === 'rules') {
+  const items = await getCollection('rules');
+  listPanel = { title: '公共业务规则', sub: `全局资源 · ${items.length} 条`, items: items.map((r) => ({ href: `/rules/${r.id}`, label: r.data.title, key: r.id })), empty: '尚未登记公共业务规则' };
+}
+const hasPanel = !!listPanel;
+const hasToc = toc.length > 0;
+---
+<!doctype html>
+<html lang={config.site.lang}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{title}</title>
+<script is:inline>try{if(localStorage.getItem('spec-rail')==='collapsed')document.documentElement.classList.add('rail-collapsed')}catch(e){}</script>
+<slot name="head" />
+</head>
+<body>
+<div class:list={['app', { 'no-panel': !hasPanel }]}>
+  <Rail active={active} current={current} />
+  {listPanel && <ListPanel {...listPanel} current={current} />}
+  <div class="app-main">
+    <div class="topbar">
+      <button type="button" class="nav-toggle rail-toggle" data-toggle="rail" aria-controls="site-rail" aria-expanded="false">导航</button>
+      {hasPanel && <button type="button" class="nav-toggle panel-toggle" data-toggle="panel" aria-controls="module-panel" aria-expanded="false">目录</button>}
+      <ol class="crumbs" aria-label="当前位置">
+        {crumbs.map((c, i) => <li>{c.href && i < crumbs.length - 1 ? <a href={c.href}>{c.label}</a> : <span aria-current={i === crumbs.length - 1 ? 'location' : undefined}>{c.label}</span>}</li>)}
+      </ol>
+      {hasToc && <button type="button" class="nav-toggle toc-toggle" data-toggle="toc" aria-controls="doc-toc" aria-expanded="false">本页目录</button>}
+    </div>
+    <div class:list={['page', { 'no-toc': !hasToc }]}>
+      <div class="content"><slot /></div>
+      {hasToc && <DocToc items={toc} layout={tocLayout} />}
+    </div>
+  </div>
+  <div class="nav-backdrop" data-close-nav hidden></div>
+</div>
+<button type="button" class="to-top" aria-label="回到顶部" title="回到顶部"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3.5M3.8 7.7 8 3.5l4.2 4.2"/></svg></button>
+<slot name="after" />
+<script is:inline src="/spec-nav.js"></script>
+</body>
+</html>

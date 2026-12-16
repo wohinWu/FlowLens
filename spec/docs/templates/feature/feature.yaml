@@ -1,0 +1,17 @@
+# 功能专题配置：docs/modules/<模块 id>/<专题 id>/feature.yaml
+# 适用于需要独立评审、独立版本的功能（如工作流）。版本号与更新日期不写在这里，统一取 changelog.yaml。
+title: 专题名称
+titleHtml: 专题<em>名称</em>   # 封面标题，可用 <br>、<em>
+order: 1
+# group: 工作流                # 二级导航中的目录；多级用「/」，如 任务管理/看板。不填则直接挂在模块下
+# eyebrow: 项目名 · 产品需求       # 封面眉标，默认取 spec.config.yaml 的项目名
+summary: ""                    # 侧栏一句话说明
+subtitle: ""                   # 封面副标题
+audience: 面向产品、设计与研发
+heroLinks: []                  # - { title, url }
+note: ""                       # 封面底部说明
+thesis: []                     # 封面下方要点：- { label: 方案主线, html: … }
+sources: []                    # 04 需求来源：- { title, url }
+# ownership:                   # 归属尚未确认时填写
+#   status: 待确认
+#   note: 说明

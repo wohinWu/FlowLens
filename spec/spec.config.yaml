@@ -1,0 +1,53 @@
+# 需求库配置：项目名称、线上地址、实现目标等。命令行工具与站点共用这一份。
+# 改完后执行 pnpm spec targets 查看实现目标，pnpm verify 检查全站。
+
+project:
+  name: FlowLens
+  mark: 栖
+  subtitle: 栖点 · 产品规范
+  description: 查阅工作恢复、桌面观鸟与收藏的交互约定，按需求编号追踪开发和验收。
+  positioning: 一个游戏化的人-AI协同工具，并且关键点是帮助人去保留自己的注意力，不增加额外的负担。
+
+site:
+  url: ""                        # 线上地址，如 https://my-spec.vercel.app（不带结尾斜杠）；pnpm spec show 用它输出可点击链接
+  timezone: Asia/Shanghai        # 页面日期与 pnpm new 生成日期使用的时区
+  lang: zh-CN
+
+repo:
+  commitUrl: ""
+
+# standalone：本目录就是一个独立仓库（需求库与代码分仓）
+# embedded：本目录是某个项目仓库下的 spec/ 子目录（需求库与代码同仓）
+layout: embedded
+
+# 实现目标：需要分别追踪实现状态的代码仓库 / 版本。至少一个，个数不限。
+# 每条需求在 requirements.yaml 的 targets.<id>.implementation_status 下按目标登记状态。
+#   id          创建后不要改（requirements.yaml 和开发任务会引用它）
+#   path        代码在本机的位置（相对本目录或绝对路径），Agent 开发、验收时进入这里
+#   repo        远程地址，可选
+#   acceptance  fix：验收时可直接补齐缺失实现、修复 bug 并复验
+#               report：只验收和记录问题，不修改该仓库的代码（适合别人维护的仓库）
+targets:
+  - id: godot
+    name: 栖点 · Godot 桌面版
+    path: ../godot-perch
+    repo: https://github.com/wohinWu/FlowLens
+    branch: codex/perch-godot
+    acceptance: fix
+
+# 开发任务与验收报告目录（pnpm spec impact 默认扫描这些目录）
+tasks:
+  - delivery/tasks
+
+home:
+  # 首页「Spec 使用说明」的快捷入口
+  usage:
+    - title: 提交前先查交互规范
+      url: /standards/ui-ux
+    - title: 更新一个需求
+      url: /standards/spec-guide#更新一个需求
+    - title: 按需求交给 Agent 开发
+      url: /standards/spec-guide#按需求交给-agent-开发
+    - title: 验收产品实现
+      url: /standards/spec-guide#验收产品实现
+  # legacyHome: ""               # 可选：站点首页原本是某份文档（如 project/workflow）时，旧的 /#锚点 自动跳转过去

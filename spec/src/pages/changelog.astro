@@ -1,0 +1,27 @@
+---
+// 版本记录：站点级（docs/changelog.yaml）+ 各模块 / 功能专题（各自目录下的 changelog.yaml）。
+import Page from '../layouts/Page.astro';
+import { loadSpec, fmtDate } from '../lib/spec';
+import { brand, commitHref } from '../lib/site';
+const commitCell = (c?: string) => (c ? (commitHref(c) ? `<a href="${commitHref(c)}"><code>${c}</code></a>` : `<code>${c}</code>`) : '—');
+const { docs, site } = await loadSpec();
+const withLog = [...docs.values()].filter((d) => d.changelog.length);
+const noLog = [...docs.values()].filter((d) => !d.changelog.length);
+---
+<Page title={brand.title('版本记录')} eyebrow={brand.eyebrow('全局区域')} heading="版本<em>记录</em>" sub="各模块与功能专题独立维护需求版本；站点结构的变更单独记录。" active="changelog" crumbs={[{ label: 'Product Spec', href: '/' }, { label: '版本记录' }]}>
+  <section class="doc-section"><h2 id="docs">需求文档版本</h2>
+    {withLog.map((d) => (
+      <section class="doc-subsection"><h3 id={`log-${d.key.replace('/', '-')}`}><a href={d.url} style="text-decoration:none;color:inherit">{d.module.data.name}{d.kind === 'feature' && ` / ${d.title}`}</a> <span class="version" style="font-size:11px">当前 {d.version ?? '—'}</span></h3>
+        <div class="table-wrap"><table class="changelog-table"><thead><tr><th>版本</th><th>修改时间</th><th>变更说明</th><th>提交</th></tr></thead><tbody>
+          {d.changelog.map((e) => <tr><td>{e.version ?? '—'}</td><td>{fmtDate(e.date)}</td><td>{e.note}</td><td set:html={commitCell(e.commit)} /></tr>)}
+        </tbody></table></div>
+      </section>
+    ))}
+    {noLog.length > 0 && <p class="pending"><span class="pending-tag">尚无版本</span><span>{noLog.map((d) => d.module.data.name + (d.kind === 'feature' ? ' / ' + d.title : '')).join('、')}</span></p>}
+  </section>
+  <section class="doc-section"><h2 id="site">站点变更</h2>
+    <div class="table-wrap"><table class="changelog-table"><thead><tr><th>版本</th><th>修改时间</th><th>变更说明</th><th>提交</th></tr></thead><tbody>
+      {site.map((e) => <tr><td>{e.version ?? '—'}</td><td>{fmtDate(e.date)}</td><td>{e.note}</td><td set:html={commitCell(e.commit)} /></tr>)}
+    </tbody></table></div>
+  </section>
+</Page>

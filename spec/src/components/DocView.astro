@@ -1,0 +1,112 @@
+---
+// 四部分需求文档（模块主文档与功能专题共用）。版式沿用原工作流 PRD：
+// 封面 → 方案主线 → 一、模块概览 → 二、页面功能 → 三、关键限制与待确认事项 → 四、来源与更新
+import { render } from 'astro:content';
+import Shell from '../layouts/Shell.astro';
+import { mdxComponents } from './mdx';
+import { fmtDate, docCrumbs, moduleUrl, type Doc, type TocNode } from '../lib/spec';
+import { requirementDocs, badgeHtml, inlineData, INDEX_URL } from '../lib/requirements';
+import { brand, commitHref } from '../lib/site';
+
+interface Props { doc: Doc; features?: Doc[] }
+const { doc, features = [] } = Astro.props;
+const h = doc.head;
+const Overview = doc.overview && (await render(doc.overview)).Content;
+const Limits = doc.limits && (await render(doc.limits)).Content;
+const Source = doc.source && (await render(doc.source)).Content;
+const pages = await Promise.all(doc.pages.map(async (p) => ({ p, Content: (await render(p)).Content })));
+const version = doc.version;
+const updated = fmtDate(doc.updated);
+
+const shows = (section: NonNullable<typeof h.sections>[number]) => h.sections?.includes(section) ?? true;
+const flatToc = h.tocLayout === 'flat';
+const pageToc = doc.pages.map((p) => ({ href: `#${p.anchor}`, label: p.data.navTitle ?? p.data.title }));
+const toc: TocNode[] = [
+  ...(shows('overview') ? [{ href: '#section-overview', num: '01', label: '模块概览' }] : []),
+  ...(shows('pages') ? pageToc.length ? pageToc : [{ href: '#section-pages', num: '02', label: '页面功能' }] : []),
+  ...(shows('limits') ? [{ href: '#section-limits', num: '03', label: '限制与待确认' }] : []),
+  ...(shows('source') ? [{ href: '#section-source', num: '04', label: '来源与更新' }] : []),
+];
+const crumbs = docCrumbs(doc);
+const place = crumbs.slice(2).map((c) => c.label).join(' / ');
+const ownership = doc.feature?.data.ownership;
+const showOwnership = ownership && ownership.status !== '已确认';
+// 需求 ID（requirements.yaml）：页面标题下直接输出，功能点、规则和验收表由 /spec-req.js 补充
+const reqDoc = requirementDocs().get(doc.key);
+const pageReq = (file: string) => reqDoc?.reqs.find((r) => r.kind === 'page' && r.anchor === file);
+const reqData = inlineData(reqDoc);
+const reqJson = reqData && JSON.stringify(reqData).replace(/</g, '\\u003c');
+---
+<Shell
+  title={brand.title(`${doc.kind === 'feature' ? doc.title + '需求文档' : doc.module.data.name.replace(/模块$/, '') + '模块需求文档'}${version ? ' ' + version : ''}`)}
+  active={doc.module.id}
+  current={doc.key}
+  crumbs={crumbs}
+  toc={flatToc ? toc.map(({ num, ...item }) => item) : toc}
+  tocLayout={h.tocLayout}
+>
+
+  <header class="hero" id="top">
+    <div class="eyebrow"><span class="eyebrow-dot"></span>{h.eyebrow ?? brand.eyebrow('产品需求文档')} {version && <span class="version">{version}</span>}</div>
+    <h1 set:html={h.titleHtml ?? doc.title} />
+    {h.subtitle ? <p class="hero-sub">{h.subtitle}</p> : doc.kind === 'module' && <p class="hero-sub">{h.summary || <span class="pending-tag">模块定位待补充</span>}</p>}
+    <dl class="doc-facts">
+      {reqDoc && <div><dt>文档 ID</dt><dd><a href={`${INDEX_URL}#${reqDoc.docId}`} title="查看本文档的全部需求 ID"><code class="doc-id">{reqDoc.docId}</code></a></dd></div>}
+      <div><dt>所属模块</dt><dd><a href={moduleUrl(doc.module.id)}>{doc.module.data.name}</a>{place && <span class="doc-facts-sub"> / {place}</span>}</dd></div>
+      <div><dt>需求版本</dt><dd>{version ?? <span class="pending-text">待补充</span>}</dd></div>
+      <div><dt>最近更新</dt><dd>{updated || <span class="pending-text">尚无版本记录</span>}</dd></div>
+    </dl>
+    {(h.audience || h.heroLinks.length > 0) && (
+      <div class="hero-meta">
+        {h.audience && <span>{h.audience}</span>}
+        {h.heroLinks.map((l) => <a href={l.url} target="_blank" rel="noopener noreferrer">{l.title}</a>)}
+      </div>
+    )}
+    {h.note && <p class="hero-note">{h.note}</p>}
+    {showOwnership && <p class="hero-note ownership"><span class="pending-tag">归属{ownership!.status}</span> {ownership!.note}</p>}
+  </header>
+  {h.thesis.map((t) => <div class="thesis"><span>{t.label}</span><p set:html={t.html} /></div>)}
+
+  {doc.kind === 'module' && shows('pages') && (features.length > 0 || doc.module.data.materials.length > 0) && (
+    <div class="module-brief">
+      {features.length > 0 && (
+        <div><span class="summary-tag">功能专题</span>
+          <ul class="plain-list">{features.map((f) => (
+            <li><a href={f.url}>{f.title}</a><small>{[f.version, fmtDate(f.updated)].filter(Boolean).join(' · ')}{f.feature?.data.ownership && f.feature.data.ownership.status !== '已确认' && ` · 归属${f.feature.data.ownership.status}`}</small></li>
+          ))}</ul>
+        </div>
+      )}
+      {doc.module.data.materials.length > 0 && (
+        <div><span class="summary-tag">已有资料（尚未迁入本站）</span>
+          <ul class="plain-list">{doc.module.data.materials.map((m) => (
+            <li>{m.title}<small>{m.location}{m.note && ` · ${m.note}`}</small></li>
+          ))}</ul>
+        </div>
+      )}
+    </div>
+  )}
+
+  {shows('overview') && <section class="doc-section"><h2 id="section-overview">一、模块概览</h2>{Overview ? <Overview components={mdxComponents} /> : <p class="pending"><span class="pending-tag">待补充</span><span>模块定位、功能目标、功能结构图、整体业务流程图、模块之间的关联。</span></p>}</section>}
+  {shows('pages') && <section class="doc-section"><h2 id="section-pages">二、页面功能</h2>{pages.length ? pages.map(({ p, Content }) => (
+    <section class="doc-subsection" aria-labelledby={p.anchor}><h3 id={p.anchor}>页面 {p.number}｜{p.data.title}</h3>{pageReq(p.anchor) && <p class="req-badges" set:html={badgeHtml(pageReq(p.anchor)!)} />}<Content components={mdxComponents} /></section>
+  )) : <p class="pending"><span class="pending-tag">待补充</span><span>按页面展开：功能目标、关键业务逻辑、关键交互逻辑、字段和状态定义、关键交互路径、极值与异常处理、对应原型入口。</span></p>}</section>}
+  {shows('limits') && <section class="doc-section"><h2 id="section-limits">三、关键限制与待确认事项</h2>{Limits ? <Limits components={mdxComponents} /> : <p class="pending"><span class="pending-tag">待补充</span><span>业务限制、权限边界、默认规则、异常情况、待确认事项。</span></p>}</section>}
+  {shows('source') && <section class="doc-section"><h2 id="section-source">四、来源与更新</h2>
+    {h.sources.length > 0 ? <p> <strong>来源：</strong>{h.sources.map((s) => <>{s.url ? <a href={s.url}>{s.title}</a> : <span class="source-text" title={s.note}>{s.title}</span>}<span></span></>)}</p> : <p> <strong>来源：</strong><span class="pending-tag">待补充</span></p>}
+    {doc.changelog.length > 0 ? (
+      <div class="table-wrap"><table class="changelog-table"><thead><tr><th>版本</th><th>修改时间</th><th>变更说明</th><th>提交</th></tr></thead><tbody>
+        {doc.changelog.map((e) => <tr><td>{e.version ?? '—'}</td><td>{fmtDate(e.date)}</td><td>{e.note}</td><td>{e.commit ? (commitHref(e.commit) ? <a href={commitHref(e.commit)!}><code>{e.commit}</code></a> : <code>{e.commit}</code>) : '—'}</td></tr>)}
+      </tbody></table></div>
+    ) : <p> <strong>版本记录：</strong><span class="pending-tag">待补充</span></p>}
+    {Source && <Source components={mdxComponents} />}
+    {updated && <p>更新日期为 {updated}。</p>}
+  </section>}
+  <footer class="footer">{brand.name} · {doc.title}{version && ` · ${version}`}</footer>
+
+  <Fragment slot="after">
+    <div class="ui-lightbox" id="ui-lightbox" role="dialog" aria-modal="true" aria-label="UI页面放大预览" hidden><button type="button" id="ui-close">关闭 ×</button><img alt="UI页面放大预览"></div>
+    <script is:inline src="/doc-scripts.js"></script>
+    {reqJson && <script type="application/json" id="spec-req-data" set:html={reqJson} />}
+    <script is:inline src="/spec-req.js"></script>
+  </Fragment>
+</Shell>

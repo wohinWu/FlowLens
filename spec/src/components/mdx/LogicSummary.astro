@@ -1,0 +1,6 @@
+---
+// 本章核心逻辑摘要：业务逻辑 / 交互逻辑（与原 PRD 的 .logic-summary 一致）
+interface Props { business: string; interaction: string }
+const { business, interaction } = Astro.props;
+---
+<div class="logic-summary" aria-label="本章核心逻辑"><div><span class="summary-tag">业务逻辑</span><p>{business}</p></div><div><span class="summary-tag">交互逻辑</span><p>{interaction}</p></div></div>

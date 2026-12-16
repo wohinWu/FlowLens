@@ -1,0 +1,9 @@
+---
+// 跨模块 / 跨文档引用：<Ref to="project/workflow#page-task-detail" />。目标不存在时构建失败。
+import { resolveRef } from '../../lib/spec';
+interface Props { to: string }
+const { to } = Astro.props;
+const r = await resolveRef(to);
+const text = Astro.slots.has('default') ? await Astro.slots.render('default') : `${r.doc.module.data.name}${r.doc.kind === 'feature' ? ' / ' + r.doc.title : ''}${to.includes('#') ? ' · ' + r.title : ''}`;
+---
+<a class="doc-ref" href={r.href} set:html={text} />

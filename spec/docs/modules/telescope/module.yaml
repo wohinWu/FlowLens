@@ -1,0 +1,14 @@
+name: 望远镜
+code: TL
+order: 2
+summary: "望远镜就是桌宠。平时留一小片自然风景，需要时才展开镜框，亲手取景、调焦和拍照。"
+eyebrow: TL · FlowLens
+audience: 产品、设计、开发与验收
+sources:
+  - title: 2026-12-16 产品讨论与模块确认
+    note: "轻量常驻与主动拍摄共享同一个镜头。拍照包含实际游戏操作，用户可以选择什么时候参与。"
+  - title: Godot 原型 48f8c17
+    note: "godot-perch/main.gd 中的 home、camera、guide 和 snap 控制交互，lens.gd 与 lens.gdshader 绘制镜头及对焦效果。"
+  - title: FlowLens 早期 Figma 原型
+    url: https://www.figma.com/design/Tk2xbwWa1H0aQ704NaKr1N/FlowLens?node-id=1-621
+materials: []

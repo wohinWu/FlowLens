@@ -1,0 +1,31 @@
+---
+// 二级导航的递归目录：目录可展开 / 折叠，只默认展开包含当前文档的目录。
+import { treeHas, treeCount, fmtDate, type Doc, type TreeNode } from '../../lib/spec';
+interface Props { nodes: TreeNode[]; current?: string; depth?: number }
+const { nodes, current, depth = 0 } = Astro.props;
+
+function singleDoc(node: TreeNode): Doc | undefined {
+  if (node.type === 'doc') return node.doc;
+  if (treeCount(node) !== 1) return undefined;
+  return node.children.map(singleDoc).find(Boolean);
+}
+---
+<ul class="nav-tree" data-depth={depth}>
+  {nodes.map((n) => {
+    const doc = singleDoc(n);
+    return (
+    <li>
+      {!doc && n.type === 'group' ? (
+        <details class="nav-group" open={treeHas(n, current)}>
+          <summary class="nav-item nav-folder"><span class="nav-caret" aria-hidden="true"></span><span class="nav-text">{n.name}</span><small class="nav-meta">{treeCount(n)}</small></summary>
+          <Astro.self nodes={n.children} current={current} depth={depth + 1} />
+        </details>
+      ) : doc && (
+        <a class="nav-item nav-doc" href={doc.url} aria-current={doc.key === current ? 'page' : undefined} title={[doc.title, doc.version, fmtDate(doc.updated)].filter(Boolean).join(' · ')}>
+          <span class="nav-text">{n.type === 'group' ? n.name : doc.title}</span>{doc.version && <small class="nav-meta">{doc.version}</small>}
+        </a>
+      )}
+    </li>
+    );
+  })}
+</ul>
